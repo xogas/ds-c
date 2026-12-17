@@ -1,5 +1,12 @@
 # datastruct-c
 
+## Comments
+
+- Explain what and why, not how.
+- Public functions get a one-line contract in the header covering behavior, parameter constraints, return value, and ownership; do not repeat it in the implementation.
+- No comments that restate code; no commented-out dead code.
+- Comment lines must not exceed 80 columns.
+
 ## Commits
 
 - English Conventional Commits: `type: subject`; types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
