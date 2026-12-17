@@ -1,7 +1,7 @@
 CC ?= gcc
 AR ?= ar
 BEAR ?= bear
-CFLAGS ?= -std=c23 -pedantic-errors -Wall -Wextra -Werror -Wshadow -Wconversion -O2 -g
+CFLAGS ?= -std=c23 -pedantic-errors -Wall -Wextra -Werror -Wshadow -Wconversion -Wunused -O2 -g
 CPPFLAGS ?= -Iinclude
 
 BUILD_DIR := build
@@ -26,11 +26,7 @@ $(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
 test: $(TEST_BINS)
-	@set -e; \
-	for t in $(TEST_BINS); do \
-		echo "RUN $$t"; \
-		./$$t; \
-	done
+	./scripts/run.sh $(TEST_BINS)
 
 $(BUILD_DIR)/tests/%: tests/%.c $(LIB) | $(BUILD_DIR)/tests
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) -o $@
@@ -39,11 +35,7 @@ $(BUILD_DIR)/examples/%: examples/%.c $(LIB) | $(BUILD_DIR)/examples
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) -o $@
 
 run-examples: $(EXAMPLE_BINS)
-	@set -e; \
-	for e in $(EXAMPLE_BINS); do \
-		echo "RUN $$e"; \
-		./$$e; \
-	done
+	./scripts/run.sh $(EXAMPLE_BINS)
 
 $(BUILD_DIR)/tests $(BUILD_DIR)/examples: | $(BUILD_DIR)
 	mkdir -p $@
