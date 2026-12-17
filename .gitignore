@@ -1,2 +1,11 @@
 # Editor/IDE
 .vscode/
+
+# Build output
+build/
+
+# Cache
+.cache/
+
+# Compile Commands
+compile_commands.json
