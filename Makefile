@@ -2,6 +2,10 @@ CC ?= gcc
 AR ?= ar
 BEAR ?= bear
 CFLAGS ?= -std=c23 -pedantic-errors -Wall -Wextra -Werror -Wshadow -Wconversion -Wunused -O2 -g
+SANITIZE ?= 0
+ifeq ($(SANITIZE),1)
+CFLAGS += -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+endif
 CPPFLAGS ?= -Iinclude
 
 BUILD_DIR := build
@@ -13,7 +17,7 @@ TEST_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/tests/%,$(TEST_SRCS))
 EXAMPLE_SRCS := $(wildcard examples/*.c)
 EXAMPLE_BINS := $(patsubst examples/%.c,$(BUILD_DIR)/examples/%,$(EXAMPLE_SRCS))
 
-.PHONY: all lib test run-examples clean compile-commands
+.PHONY: all lib test test-sanitize run-examples clean compile-commands
 
 all: lib
 
@@ -27,6 +31,10 @@ $(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
 
 test: $(TEST_BINS)
 	./scripts/run.sh $(TEST_BINS)
+
+test-sanitize:
+	$(MAKE) clean
+	$(MAKE) test SANITIZE=1
 
 $(BUILD_DIR)/tests/%: tests/%.c $(LIB) | $(BUILD_DIR)/tests
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) -o $@
