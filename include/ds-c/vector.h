@@ -19,6 +19,12 @@
  * supported. The runtime functions cannot verify the element type; callers
  * must keep elem_size consistent with a supported type.
  *
+ * Capacity is limited to min(SIZE_MAX / elem_size, PTRDIFF_MAX / elem_size)
+ * elements, so allocation byte counts and pointer differences stay within
+ * their limits. Requests beyond the limit fail with DS_ERR_OVERFLOW.
+ * reserve may round capacity up: growth starts at 8 elements and doubles;
+ * shrink_to_fit requests exactly len elements.
+ *
  * Elements are copied byte-for-byte and are never cleaned up. Element types
  * that own resources require explicit cleanup before overwrite, removal,
  * clear, or free. ds_vector_resize with value == nullptr zero-fills raw bytes,
@@ -60,7 +66,8 @@ size_t ds_vector_cap(const ds_vector *v);
 /* Returns true when v contains no elements. */
 bool ds_vector_is_empty(const ds_vector *v);
 
-/* Ensures cap >= min_cap; status; v unchanged on failure. */
+/* Ensures cap >= min_cap, rounding up; over-limit -> DS_ERR_OVERFLOW;
+ * v unchanged on failure. */
 ds_status ds_vector_reserve(ds_vector *v, size_t min_cap);
 
 /* Shrinks cap to len; status; v unchanged on failure. */

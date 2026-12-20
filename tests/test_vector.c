@@ -413,10 +413,21 @@ TEST(test_overflow_is_detected) {
     ds_allocator alloc = make_tracker(&st, true);
     int_vec v;
     int_vec_init_with(&v, &alloc);
+    size_t size_cap = SIZE_MAX / sizeof(int);
+    size_t ptrdiff_cap = (size_t)PTRDIFF_MAX / sizeof(int);
+    size_t max_cap = size_cap < ptrdiff_cap ? size_cap : ptrdiff_cap;
+
     CHECK(int_vec_reserve(&v, SIZE_MAX) == DS_ERR_OVERFLOW);
     CHECK(int_vec_reserve(&v, SIZE_MAX / sizeof(int) + 1) == DS_ERR_OVERFLOW);
+    CHECK(int_vec_reserve(&v, max_cap + 1) == DS_ERR_OVERFLOW);
     CHECK(int_vec_cap(&v) == 0);
     CHECK(st.allocs == 0);
+
+    st.fail_alloc = true;
+    st.fail_realloc = true;
+    CHECK(int_vec_reserve(&v, max_cap) == DS_ERR_NOMEM);
+    CHECK(int_vec_cap(&v) == 0);
+    CHECK(st.live_bytes == 0);
     int_vec_free(&v);
 }
 

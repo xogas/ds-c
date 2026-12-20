@@ -1,7 +1,7 @@
 #include <assert.h>
-#include <stdint.h>
 #include <string.h>
 
+#include "checked.h"
 #include "ds-c/allocator.h"
 #include "ds-c/status.h"
 #include "ds-c/vector.h"
@@ -10,17 +10,25 @@ static ds_status vector_set_capacity(ds_vector *v, size_t new_cap) {
     if (new_cap == v->cap) {
         return DS_OK;
     }
+    if (new_cap > ds_capacity_limit(v->elem_size)) {
+        return DS_ERR_OVERFLOW;
+    }
+
+    size_t old_bytes = 0;
+    size_t new_bytes = 0;
+    if (!ds_checked_size_mul(v->cap, v->elem_size, &old_bytes) ||
+        !ds_checked_size_mul(new_cap, v->elem_size, &new_bytes)) {
+        return DS_ERR_OVERFLOW;
+    }
     if (new_cap == 0) {
         if (v->data != nullptr) {
-            v->alloc.free(v->alloc.ctx, v->data, v->cap * v->elem_size);
+            v->alloc.free(v->alloc.ctx, v->data, old_bytes);
         }
         v->data = nullptr;
         v->cap = 0;
         return DS_OK;
     }
 
-    size_t old_bytes = v->cap * v->elem_size;
-    size_t new_bytes = new_cap * v->elem_size;
     void *new_data = nullptr;
 
     if (v->data == nullptr) {
@@ -94,7 +102,7 @@ ds_status ds_vector_reserve(ds_vector *v, size_t min_cap) {
         return DS_OK;
     }
 
-    size_t max_cap = SIZE_MAX / v->elem_size;
+    size_t max_cap = ds_capacity_limit(v->elem_size);
     if (min_cap > max_cap) {
         return DS_ERR_OVERFLOW;
     }
@@ -104,11 +112,12 @@ ds_status ds_vector_reserve(ds_vector *v, size_t min_cap) {
         new_cap = max_cap;
     }
     while (new_cap < min_cap) {
-        if (new_cap > max_cap / 2) {
+        size_t doubled = 0;
+        if (!ds_checked_size_mul(new_cap, 2, &doubled) || doubled > max_cap) {
             new_cap = min_cap;
             break;
         }
-        new_cap *= 2;
+        new_cap = doubled;
     }
 
     return vector_set_capacity(v, new_cap);
@@ -152,10 +161,11 @@ ds_status ds_vector_insert(ds_vector *v, size_t index, const void *value) {
     assert(value != nullptr);
     assert(index <= v->len);
 
-    if (v->len == SIZE_MAX) {
+    size_t new_len = 0;
+    if (!ds_checked_size_add(v->len, 1, &new_len)) {
         return DS_ERR_OVERFLOW;
     }
-    ds_status st = ds_vector_reserve(v, v->len + 1);
+    ds_status st = ds_vector_reserve(v, new_len);
     if (st != DS_OK) {
         return st;
     }
