@@ -64,6 +64,16 @@
 - No comments that restate code; no commented-out dead code.
 - Comment lines must not exceed 80 columns.
 
+## Tests
+
+- Cover basic public API behavior and empty, single-element, capacity, and overflow boundaries for each container.
+- For each public operation that can allocate, test allocation failure and verify the documented failure status, unchanged length, capacity, contents, and ownership, and no leaks.
+- Group related assertions into a TEST function by behavior or scenario; do not create a separate function for every assertion or boundary.
+- Prefer tests through public headers and APIs. A few white-box tests are allowed, but tests of test helpers are not required.
+- Place required container tests in `tests/test_<container>.c`.
+- Use the existing `tests/test_common.h` harness (`TEST`, `CHECK`, `RUN_TEST`, `TEST_SUMMARY`); do not introduce an external test framework.
+- Required checks for a completed change: `make test` and `make test-sanitize`.
+
 ## Commits
 
 - English Conventional Commits: `type: subject`; types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
