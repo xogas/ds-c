@@ -12,18 +12,18 @@
  */
 
 /* Adds a and b; true on success, stores the result in out. */
-[[maybe_unused]] static inline bool ds_checked_size_add(size_t a, size_t b, size_t *out) {
+static inline bool ds_checked_size_add(size_t a, size_t b, size_t *out) {
     return !ckd_add(out, a, b);
 }
 
 /* Multiplies a and b; true on success, stores the result in out. */
-[[maybe_unused]] static inline bool ds_checked_size_mul(size_t a, size_t b, size_t *out) {
+static inline bool ds_checked_size_mul(size_t a, size_t b, size_t *out) {
     return !ckd_mul(out, a, b);
 }
 
 /* Returns the maximum element count for elem_size, capped by the byte ranges
  * of SIZE_MAX and PTRDIFF_MAX; returns 0 when elem_size is 0. */
-[[maybe_unused]] static inline size_t ds_capacity_limit(size_t elem_size) {
+static inline size_t ds_capacity_limit(size_t elem_size) {
     if (elem_size == 0) {
         return 0;
     }
