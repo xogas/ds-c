@@ -4,28 +4,30 @@
 #include "ds-c/status.h"
 #include "ds-c/vector.h"
 
+DS_VECTOR_DEFINE(int_vec, int);
+
 int main(void) {
-    ds_vector v;
-    DS_VECTOR_INIT_WITH(&v, int, nullptr);
+    int_vec v;
+    int_vec_init(&v);
 
     for (int i = 1; i <= 5; i++) {
-        if (DS_VECTOR_PUSH(&v, i * 10) != DS_OK) {
-            DS_VECTOR_FREE(&v);
+        if (int_vec_push(&v, i * 10) != DS_OK) {
+            int_vec_free(&v);
             return 1;
         }
     }
-    if (DS_VECTOR_INSERT(&v, 2, 25) != DS_OK) {
-        DS_VECTOR_FREE(&v);
+    if (int_vec_insert(&v, 2, 25) != DS_OK) {
+        int_vec_free(&v);
         return 1;
     }
-    (void)DS_VECTOR_REMOVE(&v, int, 0);
+    (void)int_vec_remove(&v, 0);
 
-    printf("len=%zu cap=%zu:", DS_VECTOR_LEN(&v), DS_VECTOR_CAP(&v));
-    for (size_t i = 0; i < DS_VECTOR_LEN(&v); i++) {
-        printf(" %d", DS_VECTOR_GET(&v, int, i));
+    printf("len=%zu cap=%zu:", int_vec_len(&v), int_vec_cap(&v));
+    for (size_t i = 0; i < int_vec_len(&v); i++) {
+        printf(" %d", int_vec_get(&v, i));
     }
     printf("\n");
 
-    DS_VECTOR_FREE(&v);
+    int_vec_free(&v);
     return 0;
 }
