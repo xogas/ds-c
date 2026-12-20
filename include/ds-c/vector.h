@@ -34,17 +34,23 @@
  * Value and output pointers passed to these functions must not overlap the
  * vector's own storage. Typed handles copy through local objects and satisfy
  * this restriction.
+ *
+ * Complexity (excluding allocator callbacks; one copied element costs
+ * O(elem_size) bytes): init, queries, accessors, clear, pop, and free are
+ * O(1); push is amortized O(1); insert is O(len - index) plus amortized
+ * growth; remove is O(len - index); reserve, shrink_to_fit, and growing
+ * resize are O(cap) worst case; shrinking resize is O(1).
+ *
+ * Thread safety: not thread-safe. Concurrent access to the same vector
+ * requires external synchronization. Separate vectors may be used
+ * concurrently only if allocator callbacks and shared contexts are safe.
  */
 typedef struct ds_vector {
     /* Owned element storage; nullptr when cap == 0. */
     void *data;
-    /* Number of initialized elements. */
     size_t len;
-    /* Allocated capacity in elements. */
     size_t cap;
-    /* Size of one element in bytes. */
     size_t elem_size;
-    /* Copied allocator used for storage. */
     ds_allocator alloc;
 } ds_vector;
 
@@ -122,28 +128,14 @@ const void *ds_vector_cend(const ds_vector *v);
  *   name         - a handle type wrapping ds_vector
  *   name##_*     - static inline typed operations
  *
- * Generated operations:
- *   name##_init, name##_init_with, name##_free, name##_clear,
- *   name##_len, name##_cap, name##_is_empty, name##_reserve,
- *   name##_shrink_to_fit, name##_resize, name##_resize_fill,
- *   name##_push, name##_set, name##_insert, name##_get, name##_pop,
- *   name##_remove, name##_at, name##_cat, name##_data, name##_cdata,
- *   name##_begin, name##_end, name##_cbegin, name##_cend.
+ * Generated operations mirror the runtime API names and add init_with,
+ * resize_fill, begin, and cbegin.
  *
  * name##_resize initializes added elements with a zero value of the element
  * type. Value parameters are converted to the element type at the function
- * call, so normal implicit conversions are supported. The generated
- * functions are static inline and have internal linkage.
- *
- * Example:
- *   DS_VECTOR_DEFINE(ds_int_vec, int);
- *   ds_int_vec v;
- *   ds_int_vec_init(&v);
- *   if (ds_int_vec_push(&v, 42) == DS_OK) {
- *       int x = ds_int_vec_get(&v, 0);
- *       (void)x;
- *   }
- *   ds_int_vec_free(&v);
+ * call. The generated functions are static inline, have internal linkage,
+ * and inherit the runtime API's ownership, lifetime, failure, invalidation,
+ * complexity, and thread-safety contracts.
  */
 #define DS_VECTOR_DEFINE(name, type)                                                               \
     typedef typeof_unqual(type) name##_elem;                                                       \
