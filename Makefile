@@ -1,4 +1,4 @@
-CC ?= gcc
+CC := cc
 AR ?= ar
 BEAR ?= bear
 CFLAGS ?= -std=c23 -pedantic-errors -Wall -Wextra -Werror -Wshadow -Wconversion -Wunused -O2 -g
