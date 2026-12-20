@@ -1,7 +1,6 @@
 #ifndef DS_C_TEST_ALLOCATOR_H
 #define DS_C_TEST_ALLOCATOR_H
 
-#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
