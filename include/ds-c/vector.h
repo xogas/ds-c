@@ -16,8 +16,9 @@
  *
  * Element type contract: a complete object type without top-level
  * qualifiers, with alignof(T) <= alignof(max_align_t). Array types are not
- * supported. The runtime functions cannot verify the element type; callers
- * must keep elem_size consistent with a supported type.
+ * supported; wrap array-shaped data in a struct. The runtime functions
+ * cannot verify the element type; callers must keep elem_size consistent
+ * with a supported type.
  *
  * Capacity is limited to min(SIZE_MAX / elem_size, PTRDIFF_MAX / elem_size)
  * elements, so allocation byte counts and pointer differences stay within
