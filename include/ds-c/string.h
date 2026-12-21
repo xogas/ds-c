@@ -98,11 +98,12 @@ char *ds_string_at(ds_string *s, size_t index);
 /* Returns borrowed const pointer to byte index < len; until mutation. */
 const char *ds_string_cat(const ds_string *s, size_t index);
 
-/* Returns borrowed writable storage or nullptr when empty; until
+/* Returns borrowed writable storage, or nullptr when cap == 0; until
  * realloc/free. */
 char *ds_string_data(ds_string *s);
 
-/* Returns borrowed const storage or nullptr when empty; until mutation. */
+/* Returns borrowed const storage, or nullptr when cap == 0; until
+ * mutation. */
 const char *ds_string_cdata(const ds_string *s);
 
 #endif /* DS_C_STRING_H */
