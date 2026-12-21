@@ -72,7 +72,7 @@
 - Prefer tests through public headers and APIs. A few white-box tests are allowed, but tests of test helpers are not required.
 - Place required container tests in `tests/test_<container>.c`.
 - Use the existing `tests/test_common.h` harness (`TEST`, `CHECK`, `RUN_TEST`, `TEST_SUMMARY`); do not introduce an external test framework.
-- Required checks for a completed change: `make test` and `make test-sanitize`.
+- Required checks for a completed change: `make test` (runs normal and sanitizer builds).
 
 ## Commits
 
