@@ -29,8 +29,11 @@ typedef struct ds_string ds_string;
  * Search: finding nothing is an expected outcome, not an error; index
  * reports it through bool and an output parameter, and count returns 0.
  *
- * Complexity: len, is_empty, and at are O(1); every other operation is
- * O(n) in the byte count at most.
+ * Complexity: from_cstr is O(n) in the C-string length; from_parts, of,
+ * len, is_empty, at, and slice are O(1). equal, compare, starts_with, and
+ * ends_with are O(bytes examined). index, contains, count, and the trim
+ * functions are O(n*m) worst case, where n is view.len and m is target.len
+ * or cutset.len.
  *
  * Thread safety: views themselves are immutable value objects and safe
  * to share across threads; the safety of concurrent reads follows the

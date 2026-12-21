@@ -32,9 +32,9 @@
  * string is unchanged and still valid.
  *
  * Complexity (excluding allocator callbacks): init, free, clear, len, cap,
- * is_empty, at, cat, data, and cdata are O(1); remove is O(len - index);
- * assign, append, and insert are O(n) in their byte count plus
- * amortized growth; reserve is O(cap) worst case.
+ * is_empty, at, cat, data, cdata, and truncate are O(1); remove is
+ * O(len - index); assign and append are O(src_len) plus reserve; insert is
+ * O(src_len + (len - index)) plus reserve; reserve is O(cap) worst case.
  *
  * Thread safety: not thread-safe. Concurrent access to the same string
  * requires external synchronization. Separate strings may be used
