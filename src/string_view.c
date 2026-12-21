@@ -27,7 +27,11 @@ ds_string_view ds_string_view_from_parts(const char *src, size_t src_len) {
 ds_string_view ds_string_view_slice(ds_string_view view, size_t index, size_t count) {
     assert(index <= view.len);
     assert(count <= view.len - index);
-    ds_string_view sub = {.data = view.data + index, .len = count};
+    const char *data = view.data;
+    if (data != nullptr) {
+        data += index;
+    }
+    ds_string_view sub = {.data = data, .len = count};
     return sub;
 }
 

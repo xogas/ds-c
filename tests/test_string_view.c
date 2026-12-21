@@ -54,6 +54,11 @@ TEST(test_view_slice_and_access) {
     CHECK(ds_string_view_is_empty(sub));
     CHECK(sub.data == v.data + 6);
 
+    ds_string_view null_empty = ds_string_view_from_parts(nullptr, 0);
+    sub = ds_string_view_slice(null_empty, 0, 0);
+    CHECK(ds_string_view_is_empty(sub));
+    CHECK(sub.data == nullptr);
+
     CHECK(*ds_string_view_at(v, 0) == 'a');
     CHECK(*ds_string_view_at(v, 5) == 'f');
 }
@@ -163,6 +168,7 @@ TEST(test_view_trim) {
     CHECK(ds_string_view_is_empty(t));
     t = ds_string_view_trim(empty, dots);
     CHECK(ds_string_view_is_empty(t));
+    CHECK(t.data == nullptr);
 }
 
 int main(void) {
