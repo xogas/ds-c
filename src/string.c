@@ -172,9 +172,12 @@ ds_status ds_string_insert(ds_string *s, size_t index, const char *src, size_t s
 
 void ds_string_remove(ds_string *s, size_t index, size_t count) {
     assert(s != nullptr);
-    assert(s->data != nullptr);
     assert(index <= s->len);
     assert(count <= s->len - index);
+    if (count == 0) {
+        return;
+    }
+    assert(s->data != nullptr);
 
     memmove(s->data + index, s->data + index + count, s->len - index - count);
     s->len -= count;

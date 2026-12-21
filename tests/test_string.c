@@ -33,6 +33,8 @@ TEST(test_init_and_empty) {
 
     ds_string_truncate(&s, 0);
     CHECK(ds_string_len(&s) == 0);
+    ds_string_remove(&s, 0, 0);
+    CHECK(ds_string_is_empty(&s));
 
     ds_string_free(&s);
     CHECK(ds_string_len(&s) == 0);
