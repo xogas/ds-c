@@ -53,7 +53,7 @@ typedef struct ds_string {
 /* Inits non-null s to an empty string; copies alloc; nullptr = default. */
 void ds_string_init(ds_string *s, const ds_allocator *alloc);
 
-/* Frees storage and zeroes s; idempotent; caller owns s. */
+/* Frees storage and resets s to an empty state; idempotent; caller owns s. */
 void ds_string_free(ds_string *s);
 
 /* Sets len to 0 without freeing storage. */

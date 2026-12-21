@@ -72,7 +72,7 @@ void ds_string_free(ds_string *s) {
     if (s->data != nullptr) {
         s->alloc.free(s->alloc.ctx, s->data, s->cap);
     }
-    memset(s, 0, sizeof(*s));
+    *s = (ds_string){0};
 }
 
 void ds_string_clear(ds_string *s) {
