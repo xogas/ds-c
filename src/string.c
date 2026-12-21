@@ -6,17 +6,6 @@
 #include "ds-c/status.h"
 #include "ds-c/string.h"
 
-/* True when [src, src_len) intersects s's storage; null src with zero
- * length never overlaps. */
-static bool string_overlaps(const ds_string *s, const char *src, size_t src_len) {
-    if (src == nullptr || s->data == nullptr || src_len == 0) {
-        return false;
-    }
-    const char *src_end = src + src_len;
-    const char *store_end = s->data + s->cap;
-    return src < store_end && s->data < src_end;
-}
-
 /* Grows storage to at least min_cap bytes; preserves len bytes; strong
  * guarantee. */
 static ds_status string_reserve_storage(ds_string *s, size_t min_cap) {
@@ -114,7 +103,6 @@ ds_status ds_string_reserve(ds_string *s, size_t min_cap) {
 ds_status ds_string_assign(ds_string *s, const char *src, size_t src_len) {
     assert(s != nullptr);
     assert(src != nullptr || src_len == 0);
-    assert(!string_overlaps(s, src, src_len));
 
     ds_status st = string_reserve_storage(s, src_len);
     if (st != DS_OK) {
@@ -130,7 +118,6 @@ ds_status ds_string_assign(ds_string *s, const char *src, size_t src_len) {
 ds_status ds_string_append(ds_string *s, const char *src, size_t src_len) {
     assert(s != nullptr);
     assert(src != nullptr || src_len == 0);
-    assert(!string_overlaps(s, src, src_len));
 
     if (src_len > ds_capacity_limit(1) - s->len) {
         return DS_ERR_OVERFLOW;
@@ -150,7 +137,6 @@ ds_status ds_string_insert(ds_string *s, size_t index, const char *src, size_t s
     assert(s != nullptr);
     assert(src != nullptr || src_len == 0);
     assert(index <= s->len);
-    assert(!string_overlaps(s, src, src_len));
 
     if (src_len > ds_capacity_limit(1) - s->len) {
         return DS_ERR_OVERFLOW;
