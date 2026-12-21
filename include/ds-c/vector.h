@@ -1,5 +1,5 @@
-#ifndef DS_VECTOR_H
-#define DS_VECTOR_H
+#ifndef DS_C_VECTOR_H
+#define DS_C_VECTOR_H
 
 #include <stddef.h>
 
@@ -228,4 +228,4 @@ const void *ds_vector_cend(const ds_vector *v);
         alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t" \
     )
 
-#endif /* DS_VECTOR_H */
+#endif /* DS_C_VECTOR_H */
