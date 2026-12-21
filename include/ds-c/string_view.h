@@ -3,10 +3,8 @@
 
 #include <stddef.h>
 
-#include "status.h"
-
-/* Borrowed view of a ds_string's storage; the type is defined in
- * ds-c/string.h, which includes this header. */
+/* Borrowed view of a ds_string's storage; ds_string is defined in
+ * ds-c/string.h. */
 typedef struct ds_string ds_string;
 
 /*

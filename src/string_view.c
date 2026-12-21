@@ -1,7 +1,6 @@
 #include <assert.h>
 #include <string.h>
 
-#include "ds-c/status.h"
 #include "ds-c/string.h"
 #include "ds-c/string_view.h"
 

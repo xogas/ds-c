@@ -5,7 +5,6 @@
 
 #include "allocator.h"
 #include "status.h"
-#include "string_view.h"
 
 /*
  * Owned, binary-safe byte string.
