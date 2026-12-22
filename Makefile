@@ -1,5 +1,6 @@
 CC := cc
 AR ?= ar
+BEAR ?= bear
 CFLAGS ?= -std=c23 -pedantic-errors -Wall -Wextra -Werror -Wshadow -Wconversion -Wunused -O2 -g
 CPPFLAGS ?= -Iinclude
 TEST_CPPFLAGS := $(CPPFLAGS) -Itests
@@ -71,7 +72,8 @@ clean:
 	rm -rf $(BUILD_DIR) $(SANITIZE_BUILD_DIR)
 
 compile-commands:
-	./scripts/compile-commands.sh $(LIB) $(TEST_BINS) $(BENCH_BINS)
+	$(MAKE) clean
+	$(BEAR) --output compile_commands.json -- $(MAKE) $(LIB) $(TEST_BINS) $(BENCH_BINS)
 
 -include $(LIB_OBJS:.o=.d)
 -include $(SAN_LIB_OBJS:.o=.d)
