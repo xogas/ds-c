@@ -2,10 +2,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include "ds-c/allocator.h"
 #include "ds-c/status.h"
 #include "ds-c/vector.h"
-#include "test_allocator.h"
 #include "test_common.h"
 
 struct pair {
@@ -17,15 +15,6 @@ DS_VECTOR_DEFINE(int_vec, int);
 DS_VECTOR_DEFINE(pair_vec, struct pair);
 DS_VECTOR_DEFINE(int_ptr_vec, int *);
 DS_VECTOR_DEFINE(long_vec, long);
-
-static bool int_vec_has_sequence(const int_vec *v, int first) {
-    for (size_t i = 0; i < int_vec_len(v); i++) {
-        if (int_vec_get(v, i) != first + (int)i) {
-            return false;
-        }
-    }
-    return true;
-}
 
 TEST(test_init_and_empty) {
     int_vec v;
@@ -55,7 +44,7 @@ TEST(test_init_and_empty) {
 
 TEST(test_push_pop_and_access) {
     int_vec v;
-    int_vec_init_with(&v, ds_allocator_default());
+    int_vec_init(&v);
 
     CHECK(int_vec_push(&v, 42) == DS_OK);
     CHECK(int_vec_len(&v) == 1);
@@ -174,10 +163,8 @@ TEST(test_insert_remove_resize) {
 }
 
 TEST(test_capacity_and_overflow) {
-    track_state st = {0};
-    ds_allocator alloc = make_tracker(&st, true);
     int_vec v;
-    int_vec_init_with(&v, &alloc);
+    int_vec_init(&v);
     CHECK(int_vec_cap(&v) == 0);
 
     CHECK(int_vec_reserve(&v, 10) == DS_OK);
@@ -194,167 +181,27 @@ TEST(test_capacity_and_overflow) {
     for (int i = 0; i < 10; i++) {
         CHECK(int_vec_get(&v, (size_t)i) == i * i);
     }
-    CHECK(st.live_bytes == int_vec_cap(&v) * sizeof(int));
     CHECK(int_vec_shrink_to_fit(&v) == DS_OK);
     CHECK(int_vec_cap(&v) == 10);
 
     int_vec_clear(&v);
     CHECK(int_vec_len(&v) == 0);
     CHECK(int_vec_cap(&v) == 10);
-    CHECK(st.live_bytes == int_vec_cap(&v) * sizeof(int));
     CHECK(int_vec_shrink_to_fit(&v) == DS_OK);
     CHECK(int_vec_cap(&v) == 0);
     CHECK(int_vec_data(&v) == nullptr);
     int_vec_free(&v);
-    CHECK(st.allocs == st.frees);
-    CHECK(st.live_bytes == 0);
 
-    track_state st2 = {0};
-    ds_allocator alloc2 = make_tracker(&st2, false);
-    int_vec v2;
-    int_vec_init_with(&v2, &alloc2);
-    CHECK(int_vec_reserve(&v2, 2) == DS_OK);
-    CHECK(st2.allocs == 1);
-    CHECK(st2.reallocs == 0);
-    for (int i = 0; i < 20; i++) {
-        CHECK(int_vec_push(&v2, i) == DS_OK);
-    }
-    for (int i = 0; i < 20; i++) {
-        CHECK(int_vec_get(&v2, (size_t)i) == i);
-    }
-    CHECK(st2.reallocs == 0);
-    CHECK(st2.allocs > 1);
-    CHECK(st2.frees == st2.allocs - 1);
-    int_vec_free(&v2);
-    CHECK(st2.frees == st2.allocs);
-    CHECK(st2.live_bytes == 0);
-
-    track_state st3 = {0};
-    ds_allocator alloc3 = make_tracker(&st3, true);
-    int_vec v3;
-    int_vec_init_with(&v3, &alloc3);
+    int_vec huge;
+    int_vec_init(&huge);
     size_t size_cap = SIZE_MAX / sizeof(int);
     size_t ptrdiff_cap = (size_t)PTRDIFF_MAX / sizeof(int);
     size_t max_cap = size_cap < ptrdiff_cap ? size_cap : ptrdiff_cap;
-
-    CHECK(int_vec_reserve(&v3, SIZE_MAX) == DS_ERR_OVERFLOW);
-    CHECK(int_vec_reserve(&v3, SIZE_MAX / sizeof(int) + 1) == DS_ERR_OVERFLOW);
-    CHECK(int_vec_reserve(&v3, max_cap + 1) == DS_ERR_OVERFLOW);
-    CHECK(int_vec_cap(&v3) == 0);
-    CHECK(st3.allocs == 0);
-
-    st3.fail_alloc = true;
-    st3.fail_realloc = true;
-    CHECK(int_vec_reserve(&v3, max_cap) == DS_ERR_NOMEM);
-    CHECK(int_vec_cap(&v3) == 0);
-    CHECK(st3.live_bytes == 0);
-    int_vec_free(&v3);
-    CHECK(st3.allocs == st3.frees);
-    CHECK(st3.live_bytes == 0);
-}
-
-TEST(test_allocation_failure) {
-    track_state st = {0};
-    ds_allocator alloc = make_tracker(&st, true);
-    int_vec v;
-    int_vec_init_with(&v, &alloc);
-    CHECK(int_vec_reserve(&v, 2) == DS_OK);
-    size_t cap = int_vec_cap(&v);
-    CHECK(cap >= 2);
-    for (size_t i = 0; i < cap; i++) {
-        CHECK(int_vec_push(&v, (int)(10 + i)) == DS_OK);
-    }
-    CHECK(int_vec_len(&v) == cap);
-    void *data_before = int_vec_data(&v);
-    size_t live_before = st.live_bytes;
-
-    st.fail_realloc = true;
-    st.fail_alloc = true;
-    CHECK(int_vec_push(&v, 30) == DS_ERR_NOMEM);
-    CHECK(int_vec_len(&v) == cap);
-    CHECK(int_vec_cap(&v) == cap);
-    CHECK(int_vec_data(&v) == data_before);
-    CHECK(st.live_bytes == live_before);
-    CHECK(int_vec_has_sequence(&v, 10));
-
-    CHECK(int_vec_insert(&v, 1, 15) == DS_ERR_NOMEM);
-    CHECK(int_vec_len(&v) == cap);
-    CHECK(int_vec_cap(&v) == cap);
-    CHECK(int_vec_data(&v) == data_before);
-    CHECK(st.live_bytes == live_before);
-    CHECK(int_vec_has_sequence(&v, 10));
-
-    CHECK(int_vec_resize(&v, cap + 1) == DS_ERR_NOMEM);
-    CHECK(int_vec_len(&v) == cap);
-    CHECK(int_vec_cap(&v) == cap);
-    CHECK(int_vec_data(&v) == data_before);
-    CHECK(st.live_bytes == live_before);
-    CHECK(int_vec_has_sequence(&v, 10));
-
-    CHECK(int_vec_resize_fill(&v, cap + 1, 9) == DS_ERR_NOMEM);
-    CHECK(int_vec_len(&v) == cap);
-    CHECK(int_vec_cap(&v) == cap);
-    CHECK(int_vec_data(&v) == data_before);
-    CHECK(st.live_bytes == live_before);
-    CHECK(int_vec_has_sequence(&v, 10));
-
-    CHECK(int_vec_reserve(&v, cap + 1) == DS_ERR_NOMEM);
-    CHECK(int_vec_len(&v) == cap);
-    CHECK(int_vec_cap(&v) == cap);
-    CHECK(int_vec_data(&v) == data_before);
-    CHECK(st.live_bytes == live_before);
-    CHECK(int_vec_has_sequence(&v, 10));
-
-    st.fail_realloc = false;
-    st.fail_alloc = false;
-    CHECK(int_vec_push(&v, 30) == DS_OK);
-    CHECK(int_vec_len(&v) == cap + 1);
-    CHECK(int_vec_get(&v, cap) == 30);
-    int_vec_free(&v);
-    CHECK(st.allocs == st.frees);
-    CHECK(st.live_bytes == 0);
-
-    track_state st2 = {0};
-    ds_allocator alloc2 = make_tracker(&st2, true);
-    int_vec v2;
-    int_vec_init_with(&v2, &alloc2);
-    st2.fail_alloc = true;
-    st2.fail_realloc = true;
-    CHECK(int_vec_reserve(&v2, 4) == DS_ERR_NOMEM);
-    CHECK(int_vec_len(&v2) == 0);
-    CHECK(int_vec_cap(&v2) == 0);
-    CHECK(int_vec_data(&v2) == nullptr);
-    CHECK(st2.live_bytes == 0);
-    int_vec_free(&v2);
-    CHECK(st2.allocs == st2.frees);
-    CHECK(st2.live_bytes == 0);
-
-    track_state st3 = {0};
-    ds_allocator alloc3 = make_tracker(&st3, true);
-    int_vec v3;
-    int_vec_init_with(&v3, &alloc3);
-    for (int i = 0; i < 10; i++) {
-        CHECK(int_vec_push(&v3, i) == DS_OK);
-    }
-    size_t cap3 = int_vec_cap(&v3);
-    void *data3 = int_vec_data(&v3);
-    size_t live3 = st3.live_bytes;
-    st3.fail_alloc = true;
-    st3.fail_realloc = true;
-    CHECK(int_vec_shrink_to_fit(&v3) == DS_ERR_NOMEM);
-    CHECK(int_vec_len(&v3) == 10);
-    CHECK(int_vec_cap(&v3) == cap3);
-    CHECK(int_vec_data(&v3) == data3);
-    CHECK(st3.live_bytes == live3);
-    CHECK(int_vec_has_sequence(&v3, 0));
-    st3.fail_alloc = false;
-    st3.fail_realloc = false;
-    CHECK(int_vec_shrink_to_fit(&v3) == DS_OK);
-    CHECK(int_vec_cap(&v3) == 10);
-    CHECK(int_vec_has_sequence(&v3, 0));
-    int_vec_free(&v3);
-    CHECK(st3.allocs == st3.frees);
-    CHECK(st3.live_bytes == 0);
+    CHECK(int_vec_reserve(&huge, SIZE_MAX) == DS_ERR_OVERFLOW);
+    CHECK(int_vec_reserve(&huge, SIZE_MAX / sizeof(int) + 1) == DS_ERR_OVERFLOW);
+    CHECK(int_vec_reserve(&huge, max_cap + 1) == DS_ERR_OVERFLOW);
+    CHECK(int_vec_cap(&huge) == 0);
+    int_vec_free(&huge);
 }
 
 TEST(test_typed_elements) {
@@ -416,7 +263,7 @@ TEST(test_typed_elements) {
 
 TEST(test_direct_runtime_api) {
     ds_vector v;
-    ds_vector_init(&v, sizeof(int), nullptr);
+    ds_vector_init(&v, sizeof(int));
     int a = 1;
     int b = 2;
     CHECK(ds_vector_push(&v, &a) == DS_OK);
@@ -441,7 +288,6 @@ int main(void) {
     RUN_TEST(&ts, test_push_pop_and_access);
     RUN_TEST(&ts, test_insert_remove_resize);
     RUN_TEST(&ts, test_capacity_and_overflow);
-    RUN_TEST(&ts, test_allocation_failure);
     RUN_TEST(&ts, test_typed_elements);
     RUN_TEST(&ts, test_direct_runtime_api);
     TEST_SUMMARY(&ts);

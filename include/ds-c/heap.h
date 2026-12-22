@@ -3,7 +3,6 @@
 
 #include <stddef.h>
 
-#include "allocator.h"
 #include "status.h"
 
 /*
@@ -38,21 +37,19 @@
  * reserve, push, and build may allocate. Failure returns DS_ERR_NOMEM or
  * DS_ERR_OVERFLOW and leaves length, capacity, contents, and ownership
  * unchanged. pop and peek require a non-empty heap; pop and peek require a
- * non-null out pointer.
+ * non-null out pointer. Storage uses malloc and realloc.
  *
  * Overwriting elements through build, removing through pop, clearing, or
  * freeing requires caller cleanup of element resources first.
  *
- * Complexity (excluding compare and allocator callbacks; one copied element
- * costs O(elem_size) bytes): init, clear, queries, and peek are O(1); push
+ * Complexity (excluding compare callbacks; one copied element costs
+ * O(elem_size) bytes): init, clear, queries, peek, and free are O(1); push
  * and pop are O(log len) plus element copies; build is O(len) plus reserve;
- * reserve is O(cap) worst case; free is O(1) excluding the allocator
- * callback.
+ * reserve is O(cap) worst case.
  *
  * Thread safety: not thread-safe. Concurrent access to the same heap
  * requires external synchronization. Separate heaps may be used concurrently
- * only if allocator callbacks, compare callbacks, and shared contexts are
- * safe.
+ * only if compare callbacks and shared contexts are safe.
  */
 typedef int (*ds_heap_compare_fn)(const void *lhs, const void *rhs, void *ctx);
 
@@ -64,15 +61,11 @@ typedef struct ds_heap {
     size_t elem_size;
     ds_heap_compare_fn compare;
     void *ctx;
-    ds_allocator alloc;
 } ds_heap;
 
-/* Inits non-null heap for elem_size > 0 and non-null compare; copies alloc;
- * nullptr = default; ctx is caller-owned. */
-void ds_heap_init(
-    ds_heap *heap, size_t elem_size, ds_heap_compare_fn compare, void *ctx,
-    const ds_allocator *alloc
-);
+/* Inits non-null heap for elem_size > 0 and non-null compare; ctx is
+ * caller-owned. */
+void ds_heap_init(ds_heap *heap, size_t elem_size, ds_heap_compare_fn compare, void *ctx);
 
 /* Frees storage and resets heap; idempotent; caller owns heap. */
 void ds_heap_free(ds_heap *heap);

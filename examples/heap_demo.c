@@ -16,7 +16,7 @@ static int compare_int(const void *lhs, const void *rhs, void *ctx) {
 
 int main(void) {
     ds_heap heap;
-    ds_heap_init(&heap, sizeof(int), compare_int, nullptr, nullptr);
+    ds_heap_init(&heap, sizeof(int), compare_int, nullptr);
     const int values[] = {5, 1, 4, 2, 3};
     for (size_t i = 0; i < 5; i++) {
         if (ds_heap_push(&heap, &values[i]) != DS_OK) {

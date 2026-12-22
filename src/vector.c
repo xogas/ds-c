@@ -1,9 +1,8 @@
 #include <assert.h>
 #include <stdckdint.h>
-#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
-#include "ds-c/allocator.h"
 #include "ds-c/status.h"
 #include "ds-c/vector.h"
 #include "internal.h"
@@ -16,15 +15,12 @@ static ds_status vector_set_capacity(ds_vector *v, size_t new_cap) {
         return DS_ERR_OVERFLOW;
     }
 
-    size_t old_bytes = 0;
     size_t new_bytes = 0;
-    if (ckd_mul(&old_bytes, v->cap, v->elem_size) || ckd_mul(&new_bytes, new_cap, v->elem_size)) {
+    if (ckd_mul(&new_bytes, new_cap, v->elem_size)) {
         return DS_ERR_OVERFLOW;
     }
     if (new_cap == 0) {
-        if (v->data != nullptr) {
-            v->alloc.free(v->alloc.ctx, v->data, old_bytes);
-        }
+        free(v->data);
         v->data = nullptr;
         v->cap = 0;
         return DS_OK;
@@ -33,15 +29,9 @@ static ds_status vector_set_capacity(ds_vector *v, size_t new_cap) {
     void *new_data = nullptr;
 
     if (v->data == nullptr) {
-        new_data = v->alloc.alloc(v->alloc.ctx, new_bytes);
-    } else if (v->alloc.realloc != nullptr) {
-        new_data = v->alloc.realloc(v->alloc.ctx, v->data, old_bytes, new_bytes);
+        new_data = malloc(new_bytes);
     } else {
-        new_data = v->alloc.alloc(v->alloc.ctx, new_bytes);
-        if (new_data != nullptr) {
-            memcpy(new_data, v->data, v->len * v->elem_size);
-            v->alloc.free(v->alloc.ctx, v->data, old_bytes);
-        }
+        new_data = realloc(v->data, new_bytes);
     }
 
     if (new_data == nullptr) {
@@ -52,28 +42,19 @@ static ds_status vector_set_capacity(ds_vector *v, size_t new_cap) {
     return DS_OK;
 }
 
-void ds_vector_init(ds_vector *v, size_t elem_size, const ds_allocator *alloc) {
+void ds_vector_init(ds_vector *v, size_t elem_size) {
     assert(v != nullptr);
     assert(elem_size > 0);
-
-    if (alloc == nullptr) {
-        alloc = ds_allocator_default();
-    }
-    assert(alloc->alloc != nullptr);
-    assert(alloc->free != nullptr);
 
     v->data = nullptr;
     v->len = 0;
     v->cap = 0;
     v->elem_size = elem_size;
-    v->alloc = *alloc;
 }
 
 void ds_vector_free(ds_vector *v) {
     assert(v != nullptr);
-    if (v->data != nullptr) {
-        v->alloc.free(v->alloc.ctx, v->data, v->cap * v->elem_size);
-    }
+    free(v->data);
     memset(v, 0, sizeof(*v));
 }
 

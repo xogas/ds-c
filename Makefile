@@ -21,9 +21,8 @@ SAN_TEST_BINS := $(patsubst tests/%.c,$(SANITIZE_BUILD_DIR)/tests/%,$(TEST_SRCS)
 
 EXAMPLE_SRCS := $(wildcard examples/*.c)
 EXAMPLE_BINS := $(patsubst examples/%.c,$(BUILD_DIR)/examples/%,$(EXAMPLE_SRCS))
-SAN_EXAMPLE_BINS := $(patsubst examples/%.c,$(SANITIZE_BUILD_DIR)/examples/%,$(EXAMPLE_SRCS))
 
-.PHONY: all lib test run-examples clean compile-commands
+.PHONY: all lib test sanitize run clean compile-commands
 
 all: lib
 
@@ -35,8 +34,8 @@ $(LIB): $(LIB_OBJS) | $(BUILD_DIR)
 $(BUILD_DIR)/%.o: src/%.c | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
-test: $(TEST_BINS) $(SAN_TEST_BINS)
-	./scripts/run.sh $(TEST_BINS) $(SAN_TEST_BINS)
+test: $(TEST_BINS)
+	./scripts/run.sh $(TEST_BINS)
 
 $(BUILD_DIR)/tests/%: tests/%.c $(LIB) | $(BUILD_DIR)/tests
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) -o $@
@@ -50,14 +49,14 @@ $(SANITIZE_BUILD_DIR)/%.o: src/%.c | $(SANITIZE_BUILD_DIR)
 $(SANITIZE_BUILD_DIR)/tests/%: tests/%.c $(SAN_LIB) | $(SANITIZE_BUILD_DIR)/tests
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SANITIZE_CFLAGS) $< $(SAN_LIB) -o $@
 
+sanitize: $(SAN_TEST_BINS)
+	./scripts/run.sh $(SAN_TEST_BINS)
+
 $(BUILD_DIR)/examples/%: examples/%.c $(LIB) | $(BUILD_DIR)/examples
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) -o $@
 
-$(SANITIZE_BUILD_DIR)/examples/%: examples/%.c $(SAN_LIB) | $(SANITIZE_BUILD_DIR)/examples
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(SANITIZE_CFLAGS) $< $(SAN_LIB) -o $@
-
-run-examples: $(EXAMPLE_BINS) $(SAN_EXAMPLE_BINS)
-	./scripts/run.sh $(EXAMPLE_BINS) $(SAN_EXAMPLE_BINS)
+run: $(EXAMPLE_BINS)
+	./scripts/run.sh $(EXAMPLE_BINS)
 
 $(BUILD_DIR)/tests $(BUILD_DIR)/examples: | $(BUILD_DIR)
 	mkdir -p $@
@@ -65,7 +64,7 @@ $(BUILD_DIR)/tests $(BUILD_DIR)/examples: | $(BUILD_DIR)
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
 
-$(SANITIZE_BUILD_DIR)/tests $(SANITIZE_BUILD_DIR)/examples: | $(SANITIZE_BUILD_DIR)
+$(SANITIZE_BUILD_DIR)/tests: | $(SANITIZE_BUILD_DIR)
 	mkdir -p $@
 
 $(SANITIZE_BUILD_DIR):

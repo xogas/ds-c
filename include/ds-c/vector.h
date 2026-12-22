@@ -3,7 +3,6 @@
 
 #include <stddef.h>
 
-#include "allocator.h"
 #include "status.h"
 
 /*
@@ -26,6 +25,9 @@
  * reserve may round capacity up: growth starts at 8 elements and doubles;
  * shrink_to_fit requests exactly len elements.
  *
+ * Operations that allocate use malloc and realloc. Allocation failure
+ * returns DS_ERR_NOMEM and leaves the vector unchanged.
+ *
  * Elements are copied byte-for-byte and are never cleaned up. Element types
  * that own resources require explicit cleanup before overwrite, removal,
  * clear, or free. ds_vector_resize with value == nullptr zero-fills raw bytes,
@@ -36,15 +38,15 @@
  * vector's own storage. Typed handles copy through local objects and satisfy
  * this restriction.
  *
- * Complexity (excluding allocator callbacks; one copied element costs
- * O(elem_size) bytes): init, queries, accessors, clear, pop, and free are
- * O(1); push is amortized O(1); insert is O(len - index) plus amortized
- * growth; remove is O(len - index); reserve, shrink_to_fit, and growing
- * resize are O(cap) worst case; shrinking resize is O(1).
+ * Complexity (one copied element costs O(elem_size) bytes): init, queries,
+ * accessors, clear, pop, and free are O(1); push is amortized O(1); insert
+ * is O(len - index) plus amortized growth; remove is O(len - index);
+ * reserve, shrink_to_fit, and growing resize are O(cap) worst case; shrinking
+ * resize is O(1).
  *
  * Thread safety: not thread-safe. Concurrent access to the same vector
  * requires external synchronization. Separate vectors may be used
- * concurrently only if allocator callbacks and shared contexts are safe.
+ * concurrently.
  */
 typedef struct ds_vector {
     /* Owned element storage; nullptr when cap == 0. */
@@ -52,11 +54,10 @@ typedef struct ds_vector {
     size_t len;
     size_t cap;
     size_t elem_size;
-    ds_allocator alloc;
 } ds_vector;
 
-/* Inits non-null v for elem_size > 0; copies alloc; nullptr = default. */
-void ds_vector_init(ds_vector *v, size_t elem_size, const ds_allocator *alloc);
+/* Inits non-null v for elem_size > 0. */
+void ds_vector_init(ds_vector *v, size_t elem_size);
 
 /* Frees storage and zeroes v; idempotent; caller owns v. */
 void ds_vector_free(ds_vector *v);
@@ -129,8 +130,8 @@ const void *ds_vector_cend(const ds_vector *v);
  *   name         - a handle type wrapping ds_vector
  *   name##_*     - static inline typed operations
  *
- * Generated operations mirror the runtime API names and add init_with,
- * resize_fill, begin, and cbegin.
+ * Generated operations mirror the runtime API names and add resize_fill,
+ * begin, and cbegin.
  *
  * name##_resize initializes added elements with a zero value of the element
  * type. Value parameters are converted to the element type at the function
@@ -144,10 +145,7 @@ const void *ds_vector_cend(const ds_vector *v);
         ds_vector base;                                                                            \
     } name;                                                                                        \
     static inline void name##_init(name *v) {                                                      \
-        ds_vector_init(&v->base, sizeof(name##_elem), nullptr);                                    \
-    }                                                                                              \
-    static inline void name##_init_with(name *v, const ds_allocator *alloc) {                      \
-        ds_vector_init(&v->base, sizeof(name##_elem), (alloc));                                    \
+        ds_vector_init(&v->base, sizeof(name##_elem));                                             \
     }                                                                                              \
     static inline void name##_free(name *v) {                                                      \
         ds_vector_free(&v->base);                                                                  \

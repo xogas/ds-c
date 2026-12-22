@@ -3,7 +3,6 @@
 
 #include <stddef.h>
 
-#include "allocator.h"
 #include "status.h"
 
 /*
@@ -38,19 +37,20 @@
  * resize 0 frees all entries and bucket storage. resize failures leave the map
  * unchanged. Bucket count is limited by the pointer-array capacity limit.
  * insert returns DS_ERR_OVERFLOW for length, node-layout, or bucket-capacity
- * overflow and DS_ERR_NOMEM for allocation failure.
+ * overflow and DS_ERR_NOMEM for allocation failure. Storage uses malloc and
+ * free; allocation failure leaves the map unchanged.
  *
  * Overwriting, erasing, clearing, or freeing keys or values with referenced
  * resources requires caller cleanup first; the map has no cleanup callback.
  *
- * Complexity (excluding hash/equal and allocator callbacks): init, len,
- * bucket_count, and is_empty are O(1); insert, find, and erase are O(1)
- * average and O(len) worst case; resize is O(len + bucket_count) worst case;
- * clear and free are O(len + bucket_count).
+ * Complexity (excluding hash/equal callbacks): init, len, bucket_count, and
+ * is_empty are O(1); insert, find, and erase are O(1) average and O(len) worst
+ * case; resize is O(len + bucket_count) worst case; clear and free are
+ * O(len + bucket_count).
  *
  * Thread safety: not thread-safe. Concurrent access to the same map requires
  * external synchronization. Separate maps may be used concurrently only if
- * allocator callbacks, hash/equal callbacks, and shared contexts are safe.
+ * hash/equal callbacks and shared contexts are safe.
  */
 typedef size_t (*ds_hash_map_hash_fn)(const void *key, void *ctx);
 typedef bool (*ds_hash_map_equal_fn)(const void *lhs, const void *rhs, void *ctx);
@@ -69,19 +69,17 @@ typedef struct ds_hash_map {
     ds_hash_map_hash_fn hash;
     ds_hash_map_equal_fn equal;
     void *ctx;
-    ds_allocator alloc;
 } ds_hash_map;
 
 /* Inits non-null map for key_size > 0, value_size >= 0, non-null callbacks;
- * copies alloc; nullptr = default. */
+ * ctx is caller-owned. */
 void ds_hash_map_init(
     ds_hash_map *map,
     size_t key_size,
     size_t value_size,
     ds_hash_map_hash_fn hash,
     ds_hash_map_equal_fn equal,
-    void *ctx,
-    const ds_allocator *alloc
+    void *ctx
 );
 
 /* Frees all nodes and buckets and resets map; idempotent; caller owns map. */

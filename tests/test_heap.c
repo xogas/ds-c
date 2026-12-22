@@ -3,10 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "ds-c/allocator.h"
 #include "ds-c/heap.h"
 #include "ds-c/status.h"
-#include "test_allocator.h"
 #include "test_common.h"
 
 typedef struct heap_ctx {
@@ -46,7 +44,7 @@ static bool peek_int(const ds_heap *heap, int expected) {
 TEST(test_init_and_empty) {
     heap_ctx ctx = {0};
     ds_heap heap;
-    ds_heap_init(&heap, sizeof(int), int_compare, &ctx, nullptr);
+    ds_heap_init(&heap, sizeof(int), int_compare, &ctx);
     CHECK(ds_heap_len(&heap) == 0);
     CHECK(ds_heap_cap(&heap) == 0);
     CHECK(ds_heap_is_empty(&heap));
@@ -66,7 +64,7 @@ TEST(test_init_and_empty) {
 TEST(test_push_pop_and_peek) {
     heap_ctx ctx = {0};
     ds_heap heap;
-    ds_heap_init(&heap, sizeof(int), int_compare, &ctx, nullptr);
+    ds_heap_init(&heap, sizeof(int), int_compare, &ctx);
     const int values[] = {5, 1, 4, 2, 3, 2};
     for (size_t i = 0; i < 6; i++) {
         CHECK(ds_heap_push(&heap, &values[i]) == DS_OK);
@@ -101,7 +99,7 @@ TEST(test_push_pop_and_peek) {
 TEST(test_build_and_reserve) {
     heap_ctx ctx = {0};
     ds_heap heap;
-    ds_heap_init(&heap, sizeof(int), int_compare, &ctx, nullptr);
+    ds_heap_init(&heap, sizeof(int), int_compare, &ctx);
     int values[] = {9, 4, 7, 1, 8, 2};
     CHECK(ds_heap_build(&heap, values, 6) == DS_OK);
     CHECK(ds_heap_len(&heap) == 6);
@@ -138,7 +136,7 @@ TEST(test_build_and_reserve) {
 TEST(test_struct_elements) {
     heap_ctx ctx = {0};
     ds_heap heap;
-    ds_heap_init(&heap, sizeof(struct item), item_compare, &ctx, nullptr);
+    ds_heap_init(&heap, sizeof(struct item), item_compare, &ctx);
     const struct item items[] = {
         {.key = 3, .tag = 30},
         {.key = 1, .tag = 10},
@@ -164,7 +162,7 @@ TEST(test_struct_elements) {
 TEST(test_overflow) {
     heap_ctx ctx = {0};
     ds_heap heap;
-    ds_heap_init(&heap, sizeof(int), int_compare, &ctx, nullptr);
+    ds_heap_init(&heap, sizeof(int), int_compare, &ctx);
     CHECK(ds_heap_reserve(&heap, SIZE_MAX) == DS_ERR_OVERFLOW);
     CHECK(ds_heap_len(&heap) == 0);
     CHECK(ds_heap_cap(&heap) == 0);
@@ -175,50 +173,6 @@ TEST(test_overflow) {
     ds_heap_free(&heap);
 }
 
-TEST(test_allocation_failure) {
-    track_state st = {0};
-    ds_allocator alloc = make_tracker(&st, false);
-    heap_ctx ctx = {0};
-    ds_heap heap;
-    ds_heap_init(&heap, sizeof(int), int_compare, &ctx, &alloc);
-    int values[9];
-    for (int i = 0; i < 8; i++) {
-        values[i] = i + 1;
-        CHECK(ds_heap_push(&heap, &values[i]) == DS_OK);
-    }
-    values[8] = 9;
-    CHECK(ds_heap_len(&heap) == 8);
-    CHECK(ds_heap_cap(&heap) == 8);
-    CHECK(peek_int(&heap, 1));
-    size_t live_before = st.live_bytes;
-
-    st.fail_alloc = true;
-    CHECK(ds_heap_push(&heap, &values[8]) == DS_ERR_NOMEM);
-    CHECK(ds_heap_len(&heap) == 8);
-    CHECK(ds_heap_cap(&heap) == 8);
-    CHECK(st.live_bytes == live_before);
-    CHECK(peek_int(&heap, 1));
-    CHECK(ds_heap_build(&heap, values, 9) == DS_ERR_NOMEM);
-    CHECK(ds_heap_len(&heap) == 8);
-    CHECK(ds_heap_cap(&heap) == 8);
-    CHECK(st.live_bytes == live_before);
-    CHECK(peek_int(&heap, 1));
-    CHECK(ds_heap_reserve(&heap, 16) == DS_ERR_NOMEM);
-    CHECK(ds_heap_cap(&heap) == 8);
-    CHECK(st.live_bytes == live_before);
-    st.fail_alloc = false;
-
-    for (int i = 1; i <= 8; i++) {
-        int out = 0;
-        CHECK(ds_heap_pop(&heap, &out) == &out);
-        CHECK(out == i);
-    }
-    CHECK(ds_heap_is_empty(&heap));
-    ds_heap_free(&heap);
-    CHECK(st.live_bytes == 0);
-    CHECK(st.allocs == st.frees);
-}
-
 int main(void) {
     test_state ts = {0};
     printf("heap tests:\n");
@@ -227,6 +181,5 @@ int main(void) {
     RUN_TEST(&ts, test_build_and_reserve);
     RUN_TEST(&ts, test_struct_elements);
     RUN_TEST(&ts, test_overflow);
-    RUN_TEST(&ts, test_allocation_failure);
     TEST_SUMMARY(&ts);
 }

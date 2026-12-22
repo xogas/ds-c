@@ -3,10 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "ds-c/allocator.h"
 #include "ds-c/hash_map.h"
 #include "ds-c/status.h"
-#include "test_allocator.h"
 #include "test_common.h"
 
 typedef struct hash_ctx {
@@ -38,40 +36,10 @@ static bool key_has_value(const ds_hash_map *map, int key, int expected) {
     return ds_hash_map_find(map, &key, &value) && value == expected;
 }
 
-typedef struct fail_alloc_ctx {
-    track_state *st;
-    size_t calls;
-    size_t fail_at;
-} fail_alloc_ctx;
-
-static void *fail_alloc_fn(void *ctx, size_t size) {
-    fail_alloc_ctx *fa = ctx;
-    fa->calls++;
-    if (fa->fail_at != 0 && fa->calls == fa->fail_at) {
-        return nullptr;
-    }
-    return track_alloc(fa->st, size);
-}
-
-static void fail_free_fn(void *ctx, void *ptr, size_t size) {
-    fail_alloc_ctx *fa = ctx;
-    track_free(fa->st, ptr, size);
-}
-
-static ds_allocator fail_make_allocator(fail_alloc_ctx *fa) {
-    ds_allocator alloc = {
-        .ctx = fa,
-        .alloc = fail_alloc_fn,
-        .realloc = nullptr,
-        .free = fail_free_fn,
-    };
-    return alloc;
-}
-
 TEST(test_init_and_empty) {
     hash_ctx ctx = {.modulus = 4};
     ds_hash_map map;
-    ds_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx, nullptr);
+    ds_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx);
     CHECK(ds_hash_map_len(&map) == 0);
     CHECK(ds_hash_map_is_empty(&map));
     CHECK(ds_hash_map_bucket_count(&map) == 0);
@@ -95,7 +63,7 @@ TEST(test_init_and_empty) {
 TEST(test_insert_find_replace) {
     hash_ctx ctx = {.modulus = 4};
     ds_hash_map map;
-    ds_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx, nullptr);
+    ds_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx);
     int key1 = 1;
     int key2 = 2;
     int value10 = 10;
@@ -134,11 +102,9 @@ TEST(test_insert_find_replace) {
 }
 
 TEST(test_collisions_erase_clear) {
-    track_state st = {0};
-    ds_allocator alloc = make_tracker(&st, false);
     hash_ctx ctx = {.modulus = 1};
     ds_hash_map map;
-    ds_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx, &alloc);
+    ds_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx);
     for (int i = 1; i <= 5; i++) {
         int value = i * 10;
         bool inserted = false;
@@ -173,12 +139,10 @@ TEST(test_collisions_erase_clear) {
     CHECK(ds_hash_map_len(&map) == 3);
 
     size_t bucket_count = ds_hash_map_bucket_count(&map);
-    size_t bucket_bytes = bucket_count * sizeof(*map.buckets);
     ds_hash_map_clear(&map);
     CHECK(ds_hash_map_len(&map) == 0);
     CHECK(ds_hash_map_is_empty(&map));
     CHECK(ds_hash_map_bucket_count(&map) == bucket_count);
-    CHECK(st.live_bytes == bucket_bytes);
     CHECK(!key_has_value(&map, 2, 20));
     CHECK(!ds_hash_map_erase(&map, &key3));
 
@@ -189,14 +153,12 @@ TEST(test_collisions_erase_clear) {
     CHECK(key_has_value(&map, 4, 44));
     CHECK(ds_hash_map_len(&map) == 1);
     ds_hash_map_free(&map);
-    CHECK(st.live_bytes == 0);
-    CHECK(st.allocs == st.frees);
 }
 
 TEST(test_resize_and_growth) {
     hash_ctx ctx = {.modulus = 4};
     ds_hash_map map;
-    ds_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx, nullptr);
+    ds_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx);
     for (int i = 1; i <= 20; i++) {
         int value = i * 10;
         bool inserted = false;
@@ -249,7 +211,7 @@ TEST(test_resize_and_growth) {
 TEST(test_zero_size_values) {
     hash_ctx ctx = {.modulus = 4};
     ds_hash_map map;
-    ds_hash_map_init(&map, sizeof(int), 0, int_hash, int_equal, &ctx, nullptr);
+    ds_hash_map_init(&map, sizeof(int), 0, int_hash, int_equal, &ctx);
     int key = 1;
     bool inserted = false;
     CHECK(ds_hash_map_insert(&map, &key, nullptr, &inserted) == DS_OK);
@@ -270,14 +232,14 @@ TEST(test_zero_size_values) {
 TEST(test_overflow) {
     hash_ctx ctx = {.modulus = 4};
     ds_hash_map map;
-    ds_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx, nullptr);
+    ds_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx);
     CHECK(ds_hash_map_resize(&map, SIZE_MAX) == DS_ERR_OVERFLOW);
     CHECK(ds_hash_map_bucket_count(&map) == 0);
     CHECK(ds_hash_map_len(&map) == 0);
     ds_hash_map_free(&map);
 
     ds_hash_map huge;
-    ds_hash_map_init(&huge, SIZE_MAX, sizeof(int), int_hash, int_equal, &ctx, nullptr);
+    ds_hash_map_init(&huge, SIZE_MAX, sizeof(int), int_hash, int_equal, &ctx);
     int key = 1;
     int value = 10;
     bool inserted = true;
@@ -286,84 +248,6 @@ TEST(test_overflow) {
     CHECK(ds_hash_map_len(&huge) == 0);
     CHECK(ds_hash_map_bucket_count(&huge) == 0);
     ds_hash_map_free(&huge);
-}
-
-TEST(test_allocation_failure) {
-    track_state st = {0};
-    fail_alloc_ctx fa = {.st = &st};
-    ds_allocator alloc = fail_make_allocator(&fa);
-    hash_ctx ctx = {.modulus = 4};
-    ds_hash_map map;
-    ds_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx, &alloc);
-
-    int key1 = 1;
-    int value10 = 10;
-    bool inserted = false;
-    CHECK(ds_hash_map_insert(&map, &key1, &value10, &inserted) == DS_OK);
-    CHECK(inserted);
-    CHECK(ds_hash_map_bucket_count(&map) == 8);
-
-    int key2 = 2;
-    int value20 = 20;
-    size_t live_before = st.live_bytes;
-    inserted = true;
-    fa.fail_at = fa.calls + 1;
-    CHECK(ds_hash_map_insert(&map, &key2, &value20, &inserted) == DS_ERR_NOMEM);
-    CHECK(inserted);
-    CHECK(ds_hash_map_len(&map) == 1);
-    CHECK(ds_hash_map_bucket_count(&map) == 8);
-    CHECK(key_has_value(&map, 1, 10));
-    CHECK(!key_has_value(&map, 2, 20));
-    CHECK(st.live_bytes == live_before);
-
-    fa.fail_at = 0;
-    CHECK(ds_hash_map_insert(&map, &key2, &value20, &inserted) == DS_OK);
-    CHECK(inserted);
-    for (int i = 3; i <= 8; i++) {
-        int value = i * 10;
-        CHECK(ds_hash_map_insert(&map, &i, &value, &inserted) == DS_OK);
-        CHECK(inserted);
-    }
-    CHECK(ds_hash_map_len(&map) == 8);
-    CHECK(ds_hash_map_bucket_count(&map) == 8);
-
-    int key9 = 9;
-    int value90 = 90;
-    live_before = st.live_bytes;
-    inserted = true;
-    fa.fail_at = fa.calls + 2;
-    CHECK(ds_hash_map_insert(&map, &key9, &value90, &inserted) == DS_ERR_NOMEM);
-    CHECK(inserted);
-    CHECK(ds_hash_map_len(&map) == 8);
-    CHECK(ds_hash_map_bucket_count(&map) == 8);
-    CHECK(!key_has_value(&map, 9, 90));
-    for (int i = 1; i <= 8; i++) {
-        CHECK(key_has_value(&map, i, i * 10));
-    }
-    CHECK(st.live_bytes == live_before);
-
-    fa.fail_at = 0;
-    CHECK(ds_hash_map_insert(&map, &key9, &value90, &inserted) == DS_OK);
-    CHECK(inserted);
-    CHECK(ds_hash_map_len(&map) == 9);
-    CHECK(ds_hash_map_bucket_count(&map) == 16);
-    CHECK(key_has_value(&map, 9, 90));
-
-    live_before = st.live_bytes;
-    fa.fail_at = fa.calls + 1;
-    CHECK(ds_hash_map_resize(&map, 32) == DS_ERR_NOMEM);
-    CHECK(ds_hash_map_len(&map) == 9);
-    CHECK(ds_hash_map_bucket_count(&map) == 16);
-    CHECK(key_has_value(&map, 1, 10));
-    CHECK(st.live_bytes == live_before);
-    fa.fail_at = 0;
-    CHECK(ds_hash_map_resize(&map, 32) == DS_OK);
-    CHECK(ds_hash_map_bucket_count(&map) == 32);
-    CHECK(key_has_value(&map, 9, 90));
-
-    ds_hash_map_free(&map);
-    CHECK(st.live_bytes == 0);
-    CHECK(st.allocs == st.frees);
 }
 
 int main(void) {
@@ -375,6 +259,5 @@ int main(void) {
     RUN_TEST(&ts, test_resize_and_growth);
     RUN_TEST(&ts, test_zero_size_values);
     RUN_TEST(&ts, test_overflow);
-    RUN_TEST(&ts, test_allocation_failure);
     TEST_SUMMARY(&ts);
 }

@@ -1,10 +1,9 @@
 #include <assert.h>
 #include <stdckdint.h>
 #include <stddef.h>
-#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
-#include "ds-c/allocator.h"
 #include "ds-c/heap.h"
 #include "ds-c/status.h"
 #include "internal.h"
@@ -81,24 +80,16 @@ static ds_status heap_reserve_storage(ds_heap *heap, size_t min_cap) {
 
     size_t new_cap = ds_internal_grow_capacity(heap->cap, HEAP_INITIAL_CAP, min_cap, max_cap);
 
-    size_t old_bytes = 0;
     size_t new_bytes = 0;
-    if (ckd_mul(&old_bytes, heap->cap, heap->elem_size) ||
-        ckd_mul(&new_bytes, new_cap, heap->elem_size)) {
+    if (ckd_mul(&new_bytes, new_cap, heap->elem_size)) {
         return DS_ERR_OVERFLOW;
     }
 
     void *new_data = nullptr;
     if (heap->data == nullptr) {
-        new_data = heap->alloc.alloc(heap->alloc.ctx, new_bytes);
-    } else if (heap->alloc.realloc != nullptr) {
-        new_data = heap->alloc.realloc(heap->alloc.ctx, heap->data, old_bytes, new_bytes);
+        new_data = malloc(new_bytes);
     } else {
-        new_data = heap->alloc.alloc(heap->alloc.ctx, new_bytes);
-        if (new_data != nullptr) {
-            memcpy(new_data, heap->data, heap->len * heap->elem_size);
-            heap->alloc.free(heap->alloc.ctx, heap->data, old_bytes);
-        }
+        new_data = realloc(heap->data, new_bytes);
     }
 
     if (new_data == nullptr) {
@@ -109,18 +100,10 @@ static ds_status heap_reserve_storage(ds_heap *heap, size_t min_cap) {
     return DS_OK;
 }
 
-void ds_heap_init(
-    ds_heap *heap, size_t elem_size, ds_heap_compare_fn compare, void *ctx, const ds_allocator *alloc
-) {
+void ds_heap_init(ds_heap *heap, size_t elem_size, ds_heap_compare_fn compare, void *ctx) {
     assert(heap != nullptr);
     assert(compare != nullptr);
     assert(elem_size > 0);
-
-    if (alloc == nullptr) {
-        alloc = ds_allocator_default();
-    }
-    assert(alloc->alloc != nullptr);
-    assert(alloc->free != nullptr);
 
     heap->data = nullptr;
     heap->len = 0;
@@ -128,14 +111,11 @@ void ds_heap_init(
     heap->elem_size = elem_size;
     heap->compare = compare;
     heap->ctx = ctx;
-    heap->alloc = *alloc;
 }
 
 void ds_heap_free(ds_heap *heap) {
     assert(heap != nullptr);
-    if (heap->data != nullptr) {
-        heap->alloc.free(heap->alloc.ctx, heap->data, heap->cap * heap->elem_size);
-    }
+    free(heap->data);
     *heap = (ds_heap){0};
 }
 

@@ -1,10 +1,9 @@
 #include <assert.h>
 #include <stdckdint.h>
 #include <stddef.h>
-#include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
-#include "ds-c/allocator.h"
 #include "ds-c/hash_map.h"
 #include "ds-c/status.h"
 #include "internal.h"
@@ -88,7 +87,7 @@ static ds_status hash_map_rehash_to(ds_hash_map *map, size_t bucket_count) {
     if (ckd_mul(&bytes, bucket_count, sizeof(*map->buckets))) {
         return DS_ERR_OVERFLOW;
     }
-    struct ds_hash_map_node **new_buckets = map->alloc.alloc(map->alloc.ctx, bytes);
+    struct ds_hash_map_node **new_buckets = malloc(bytes);
     if (new_buckets == nullptr) {
         return DS_ERR_NOMEM;
     }
@@ -108,8 +107,7 @@ static ds_status hash_map_rehash_to(ds_hash_map *map, size_t bucket_count) {
     }
 
     if (map->buckets != nullptr) {
-        size_t old_bytes = map->bucket_count * sizeof(*map->buckets);
-        map->alloc.free(map->alloc.ctx, map->buckets, old_bytes);
+        free(map->buckets);
     }
     map->buckets = new_buckets;
     map->bucket_count = bucket_count;
@@ -138,7 +136,7 @@ static ds_status hash_map_new_node(
     if (map->node_bytes == 0) {
         return DS_ERR_OVERFLOW;
     }
-    struct ds_hash_map_node *node = map->alloc.alloc(map->alloc.ctx, map->node_bytes);
+    struct ds_hash_map_node *node = malloc(map->node_bytes);
     if (node == nullptr) {
         return DS_ERR_NOMEM;
     }
@@ -152,8 +150,8 @@ static ds_status hash_map_new_node(
     return DS_OK;
 }
 
-static void hash_map_free_node(ds_hash_map *map, struct ds_hash_map_node *node) {
-    map->alloc.free(map->alloc.ctx, node, map->node_bytes);
+static void hash_map_free_node(struct ds_hash_map_node *node) {
+    free(node);
 }
 
 void ds_hash_map_init(
@@ -162,19 +160,12 @@ void ds_hash_map_init(
     size_t value_size,
     ds_hash_map_hash_fn hash,
     ds_hash_map_equal_fn equal,
-    void *ctx,
-    const ds_allocator *alloc
+    void *ctx
 ) {
     assert(map != nullptr);
     assert(key_size > 0);
     assert(hash != nullptr);
     assert(equal != nullptr);
-
-    if (alloc == nullptr) {
-        alloc = ds_allocator_default();
-    }
-    assert(alloc->alloc != nullptr);
-    assert(alloc->free != nullptr);
 
     size_t value_offset = 0;
     size_t node_bytes = 0;
@@ -193,15 +184,13 @@ void ds_hash_map_init(
     map->hash = hash;
     map->equal = equal;
     map->ctx = ctx;
-    map->alloc = *alloc;
 }
 
 void ds_hash_map_free(ds_hash_map *map) {
     assert(map != nullptr);
     ds_hash_map_clear(map);
     if (map->buckets != nullptr) {
-        size_t bytes = map->bucket_count * sizeof(*map->buckets);
-        map->alloc.free(map->alloc.ctx, map->buckets, bytes);
+        free(map->buckets);
     }
     *map = (ds_hash_map){0};
 }
@@ -212,7 +201,7 @@ void ds_hash_map_clear(ds_hash_map *map) {
         struct ds_hash_map_node *node = map->buckets[i];
         while (node != nullptr) {
             struct ds_hash_map_node *next = node->next;
-            hash_map_free_node(map, node);
+            hash_map_free_node(node);
             node = next;
         }
         map->buckets[i] = nullptr;
@@ -276,7 +265,7 @@ ds_status ds_hash_map_insert(ds_hash_map *map, const void *key, const void *valu
     if (grow) {
         st = hash_map_rehash_to(map, new_bucket_count);
         if (st != DS_OK) {
-            hash_map_free_node(map, node);
+            hash_map_free_node(node);
             return st;
         }
     }
@@ -324,7 +313,7 @@ bool ds_hash_map_erase(ds_hash_map *map, const void *key) {
         struct ds_hash_map_node *node = *link;
         if (node->hash == hash && map->equal(hash_map_node_ckey(node), key, map->ctx)) {
             *link = node->next;
-            hash_map_free_node(map, node);
+            hash_map_free_node(node);
             map->len--;
             return true;
         }
@@ -338,8 +327,7 @@ ds_status ds_hash_map_resize(ds_hash_map *map, size_t bucket_count) {
     if (bucket_count == 0) {
         ds_hash_map_clear(map);
         if (map->buckets != nullptr) {
-            size_t bytes = map->bucket_count * sizeof(*map->buckets);
-            map->alloc.free(map->alloc.ctx, map->buckets, bytes);
+            free(map->buckets);
             map->buckets = nullptr;
         }
         map->bucket_count = 0;

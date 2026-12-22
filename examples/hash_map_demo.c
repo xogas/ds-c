@@ -23,7 +23,7 @@ static bool equal_int(const void *lhs, const void *rhs, void *ctx) {
 
 int main(void) {
     ds_hash_map map;
-    ds_hash_map_init(&map, sizeof(int), sizeof(int), hash_int, equal_int, nullptr, nullptr);
+    ds_hash_map_init(&map, sizeof(int), sizeof(int), hash_int, equal_int, nullptr);
     int key1 = 1;
     int key2 = 2;
     int key3 = 3;
