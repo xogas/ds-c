@@ -21,14 +21,10 @@ TEST(test_init_and_empty) {
     int_vec_init(&v);
     CHECK(int_vec_len(&v) == 0);
     CHECK(int_vec_cap(&v) == 0);
-    CHECK(int_vec_is_empty(&v));
     CHECK(int_vec_data(&v) == nullptr);
-    CHECK(int_vec_begin(&v) == nullptr);
-    CHECK(int_vec_end(&v) == nullptr);
 
     const int_vec *cv = &v;
-    CHECK(int_vec_cbegin(cv) == nullptr);
-    CHECK(int_vec_cend(cv) == nullptr);
+    CHECK(int_vec_cdata(cv) == nullptr);
 
     CHECK(int_vec_shrink_to_fit(&v) == DS_OK);
     CHECK(int_vec_cap(&v) == 0);
@@ -42,27 +38,26 @@ TEST(test_init_and_empty) {
     int_vec_free(&v);
 }
 
-TEST(test_push_pop_and_access) {
+TEST(test_push_remove_and_access) {
     int_vec v;
     int_vec_init(&v);
 
     CHECK(int_vec_push(&v, 42) == DS_OK);
     CHECK(int_vec_len(&v) == 1);
     CHECK(int_vec_get(&v, 0) == 42);
-    CHECK(int_vec_pop(&v) == 42);
-    CHECK(int_vec_is_empty(&v));
+    CHECK(int_vec_remove(&v, 0) == 42);
+    CHECK(int_vec_len(&v) == 0);
 
     for (int i = 0; i < 100; i++) {
         CHECK(int_vec_push(&v, i) == DS_OK);
         CHECK(int_vec_len(&v) == (size_t)i + 1);
     }
     CHECK(int_vec_cap(&v) >= 100);
-    CHECK(!int_vec_is_empty(&v));
     for (int i = 0; i < 100; i++) {
         CHECK(int_vec_get(&v, (size_t)i) == i);
     }
     for (int i = 99; i >= 0; i--) {
-        CHECK(int_vec_pop(&v) == i);
+        CHECK(int_vec_remove(&v, int_vec_len(&v) - 1) == i);
         CHECK(int_vec_len(&v) == (size_t)i);
     }
     CHECK(int_vec_cap(&v) >= 100);
@@ -71,19 +66,17 @@ TEST(test_push_pop_and_access) {
         CHECK(int_vec_push(&v, i) == DS_OK);
     }
     CHECK(int_vec_get(&v, 2) == 2);
-    CHECK(*int_vec_at(&v, 1) == 1);
-    CHECK(*int_vec_cat(&v, 3) == 3);
+    CHECK(int_vec_data(&v)[1] == 1);
+    CHECK(int_vec_cdata(&v)[3] == 3);
     int_vec_set(&v, 2, 20);
     CHECK(int_vec_get(&v, 2) == 20);
-    *int_vec_at(&v, 3) = 30;
+    int_vec_data(&v)[3] = 30;
     CHECK(int_vec_get(&v, 3) == 30);
     CHECK(int_vec_cdata(&v)[0] == 0);
 
     const int_vec *cv = &v;
     CHECK(int_vec_get(cv, 2) == 20);
-    CHECK(*int_vec_cat(cv, 3) == 30);
-    CHECK(int_vec_cbegin(cv) == int_vec_cdata(cv));
-    CHECK(int_vec_cend(cv) == int_vec_cdata(cv) + int_vec_len(cv));
+    CHECK(int_vec_cdata(cv)[3] == 30);
     int_vec_free(&v);
 
     int_vec it;
@@ -91,17 +84,21 @@ TEST(test_push_pop_and_access) {
     for (int i = 0; i < 6; i++) {
         CHECK(int_vec_push(&it, i + 1) == DS_OK);
     }
+    int *first = int_vec_data(&it);
+    int *last = first + int_vec_len(&it);
     int sum = 0;
-    for (int *p = int_vec_begin(&it); p != int_vec_end(&it); ++p) {
+    for (int *p = first; p != last; ++p) {
         sum += *p;
     }
     CHECK(sum == 21);
-    for (int *p = int_vec_begin(&it); p != int_vec_end(&it); ++p) {
+    for (int *p = first; p != last; ++p) {
         *p *= 2;
     }
     const int_vec *cit = &it;
+    const int *cfirst = int_vec_cdata(cit);
+    const int *clast = cfirst + int_vec_len(cit);
     sum = 0;
-    for (const int *p = int_vec_cbegin(cit); p != int_vec_cend(cit); ++p) {
+    for (const int *p = cfirst; p != clast; ++p) {
         sum += *p;
     }
     CHECK(sum == 42);
@@ -184,7 +181,7 @@ TEST(test_capacity_and_overflow) {
     CHECK(int_vec_shrink_to_fit(&v) == DS_OK);
     CHECK(int_vec_cap(&v) == 10);
 
-    int_vec_clear(&v);
+    CHECK(int_vec_resize(&v, 0) == DS_OK);
     CHECK(int_vec_len(&v) == 0);
     CHECK(int_vec_cap(&v) == 10);
     CHECK(int_vec_shrink_to_fit(&v) == DS_OK);
@@ -220,11 +217,11 @@ TEST(test_typed_elements) {
     struct pair removed = pair_vec_remove(&pairs, 1);
     CHECK(removed.a == 5);
     CHECK(removed.b == 6);
-    struct pair popped = pair_vec_pop(&pairs);
-    CHECK(popped.a == 3);
-    CHECK(popped.b == 4);
-    pair_vec_at(&pairs, 0)->b = 20;
-    CHECK(pair_vec_cat(&pairs, 0)->b == 20);
+    struct pair last = pair_vec_remove(&pairs, pair_vec_len(&pairs) - 1);
+    CHECK(last.a == 3);
+    CHECK(last.b == 4);
+    pair_vec_data(&pairs)[0].b = 20;
+    CHECK(pair_vec_cdata(&pairs)[0].b == 20);
     pair_vec_free(&pairs);
 
     int_ptr_vec ptrs;
@@ -275,9 +272,8 @@ TEST(test_direct_runtime_api) {
     ds_vector_set(&v, 0, &b);
     ds_vector_get(&v, 0, &out);
     CHECK(out == 2);
-    CHECK(*(int *)ds_vector_at(&v, 1) == 2);
-    CHECK(*(const int *)ds_vector_cat(&v, 0) == 2);
-    CHECK(ds_vector_end(&v) == (char *)ds_vector_data(&v) + 2 * sizeof(int));
+    CHECK(((int *)ds_vector_data(&v))[1] == 2);
+    CHECK(((const int *)ds_vector_cdata(&v))[0] == 2);
     ds_vector_free(&v);
 }
 
@@ -285,7 +281,7 @@ int main(void) {
     test_state ts = {0};
     printf("vector tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
-    RUN_TEST(&ts, test_push_pop_and_access);
+    RUN_TEST(&ts, test_push_remove_and_access);
     RUN_TEST(&ts, test_insert_remove_resize);
     RUN_TEST(&ts, test_capacity_and_overflow);
     RUN_TEST(&ts, test_typed_elements);

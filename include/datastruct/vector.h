@@ -17,8 +17,8 @@
  *
  * Input and output pointers must not overlap v's storage; value pointers must
  * be non-null except in resize. Index arguments must be < len except insert
- * (<= len); pop requires non-empty; out must be non-null. Pointers from at,
- * cat, data, cdata, end, and cend are invalidated by reallocation or free.
+ * (<= len); out must be non-null. Pointers returned by data and cdata are
+ * invalidated by reallocation or free.
  *
  * Complexity: push amortized O(1); insert/remove O(len - index);
  * reserve/shrink_to_fit/growing resize O(cap); the rest O(1). Typed handle
@@ -39,13 +39,9 @@ void ds_vector_init(ds_vector *v, size_t elem_size);
 /* Idempotent; zeroes v. */
 void ds_vector_free(ds_vector *v);
 
-void ds_vector_clear(ds_vector *v);
-
 size_t ds_vector_len(const ds_vector *v);
 
 size_t ds_vector_cap(const ds_vector *v);
-
-bool ds_vector_is_empty(const ds_vector *v);
 
 /* Rounds capacity up. */
 ds_status ds_vector_reserve(ds_vector *v, size_t min_cap);
@@ -64,23 +60,13 @@ void *ds_vector_get(const ds_vector *v, size_t index, void *out);
 
 void *ds_vector_remove(ds_vector *v, size_t index, void *out);
 
-void *ds_vector_pop(ds_vector *v, void *out);
-
-void *ds_vector_at(ds_vector *v, size_t index);
-
-const void *ds_vector_cat(const ds_vector *v, size_t index);
-
 void *ds_vector_data(ds_vector *v);
 
 const void *ds_vector_cdata(const ds_vector *v);
 
-void *ds_vector_end(ds_vector *v);
-
-const void *ds_vector_cend(const ds_vector *v);
-
 /*
  * Defines name (handle), name##_elem (element type), and static inline typed
- * wrappers mirroring the runtime API plus resize_fill, begin, and cbegin.
+ * wrappers mirroring the runtime API plus resize_fill.
  * Use at file scope with a trailing semicolon. Value parameters use the
  * element type; resize zero-initializes added elements. Wrappers inherit the
  * runtime contract.
@@ -96,17 +82,11 @@ const void *ds_vector_cend(const ds_vector *v);
     static inline void name##_free(name *v) {                                                      \
         ds_vector_free(&v->base);                                                                  \
     }                                                                                              \
-    static inline void name##_clear(name *v) {                                                     \
-        ds_vector_clear(&v->base);                                                                 \
-    }                                                                                              \
     static inline size_t name##_len(const name *v) {                                               \
         return ds_vector_len(&v->base);                                                            \
     }                                                                                              \
     static inline size_t name##_cap(const name *v) {                                               \
         return ds_vector_cap(&v->base);                                                            \
-    }                                                                                              \
-    static inline bool name##_is_empty(const name *v) {                                            \
-        return ds_vector_is_empty(&v->base);                                                       \
     }                                                                                              \
     static inline ds_status name##_reserve(name *v, size_t min_cap) {                              \
         return ds_vector_reserve(&v->base, min_cap);                                               \
@@ -135,39 +115,16 @@ const void *ds_vector_cend(const ds_vector *v);
         ds_vector_get(&v->base, index, &value);                                                    \
         return value;                                                                              \
     }                                                                                              \
-    static inline name##_elem name##_pop(name *v) {                                                \
-        name##_elem value;                                                                         \
-        ds_vector_pop(&v->base, &value);                                                           \
-        return value;                                                                              \
-    }                                                                                              \
     static inline name##_elem name##_remove(name *v, size_t index) {                               \
         name##_elem value;                                                                         \
         ds_vector_remove(&v->base, index, &value);                                                 \
         return value;                                                                              \
-    }                                                                                              \
-    static inline name##_elem *name##_at(name *v, size_t index) {                                  \
-        return (name##_elem *)ds_vector_at(&v->base, index);                                       \
-    }                                                                                              \
-    static inline const name##_elem *name##_cat(const name *v, size_t index) {                     \
-        return (const name##_elem *)ds_vector_cat(&v->base, index);                                \
     }                                                                                              \
     static inline name##_elem *name##_data(name *v) {                                              \
         return (name##_elem *)ds_vector_data(&v->base);                                            \
     }                                                                                              \
     static inline const name##_elem *name##_cdata(const name *v) {                                 \
         return (const name##_elem *)ds_vector_cdata(&v->base);                                     \
-    }                                                                                              \
-    static inline name##_elem *name##_begin(name *v) {                                             \
-        return name##_data(v);                                                                     \
-    }                                                                                              \
-    static inline const name##_elem *name##_cbegin(const name *v) {                                \
-        return name##_cdata(v);                                                                    \
-    }                                                                                              \
-    static inline name##_elem *name##_end(name *v) {                                               \
-        return (name##_elem *)ds_vector_end(&v->base);                                             \
-    }                                                                                              \
-    static inline const name##_elem *name##_cend(const name *v) {                                  \
-        return (const name##_elem *)ds_vector_cend(&v->base);                                      \
     }                                                                                              \
     static_assert(                                                                                 \
         alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t" \

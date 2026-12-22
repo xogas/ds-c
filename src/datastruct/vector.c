@@ -58,11 +58,6 @@ void ds_vector_free(ds_vector *v) {
     memset(v, 0, sizeof(*v));
 }
 
-void ds_vector_clear(ds_vector *v) {
-    assert(v != nullptr);
-    v->len = 0;
-}
-
 size_t ds_vector_len(const ds_vector *v) {
     assert(v != nullptr);
     return v->len;
@@ -71,11 +66,6 @@ size_t ds_vector_len(const ds_vector *v) {
 size_t ds_vector_cap(const ds_vector *v) {
     assert(v != nullptr);
     return v->cap;
-}
-
-bool ds_vector_is_empty(const ds_vector *v) {
-    assert(v != nullptr);
-    return v->len == 0;
 }
 
 ds_status ds_vector_reserve(ds_vector *v, size_t min_cap) {
@@ -182,24 +172,6 @@ void *ds_vector_remove(ds_vector *v, size_t index, void *out) {
     return out;
 }
 
-void *ds_vector_pop(ds_vector *v, void *out) {
-    assert(v != nullptr);
-    assert(v->len > 0);
-    return ds_vector_remove(v, v->len - 1, out);
-}
-
-void *ds_vector_at(ds_vector *v, size_t index) {
-    assert(v != nullptr);
-    assert(index < v->len);
-    return (char *)v->data + index * v->elem_size;
-}
-
-const void *ds_vector_cat(const ds_vector *v, size_t index) {
-    assert(v != nullptr);
-    assert(index < v->len);
-    return (const char *)v->data + index * v->elem_size;
-}
-
 void *ds_vector_data(ds_vector *v) {
     assert(v != nullptr);
     return v->data;
@@ -208,20 +180,4 @@ void *ds_vector_data(ds_vector *v) {
 const void *ds_vector_cdata(const ds_vector *v) {
     assert(v != nullptr);
     return v->data;
-}
-
-void *ds_vector_end(ds_vector *v) {
-    assert(v != nullptr);
-    if (v->data == nullptr) {
-        return nullptr;
-    }
-    return (char *)v->data + v->len * v->elem_size;
-}
-
-const void *ds_vector_cend(const ds_vector *v) {
-    assert(v != nullptr);
-    if (v->data == nullptr) {
-        return nullptr;
-    }
-    return (const char *)v->data + v->len * v->elem_size;
 }
