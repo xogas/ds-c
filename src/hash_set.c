@@ -1,11 +1,13 @@
 #include <assert.h>
+#include <stdckdint.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 
-#include "checked.h"
 #include "ds-c/allocator.h"
 #include "ds-c/hash_set.h"
 #include "ds-c/status.h"
+#include "internal.h"
 
 enum {
     HASH_SET_INITIAL_BUCKETS = 8,
@@ -32,35 +34,25 @@ static const unsigned char *hash_set_node_ckey(const struct ds_hash_set_node *no
 }
 
 static ds_status hash_set_next_buckets(const ds_hash_set *set, size_t needed, size_t *out) {
-    size_t max_buckets = ds_capacity_limit(sizeof(*set->buckets));
+    size_t max_buckets = ds_internal_capacity_limit(sizeof(*set->buckets));
     if (needed > max_buckets) {
         return DS_ERR_OVERFLOW;
     }
 
-    size_t count = set->bucket_count == 0 ? HASH_SET_INITIAL_BUCKETS : set->bucket_count;
-    if (count > max_buckets) {
-        count = max_buckets;
-    }
-    while (count < needed) {
-        size_t doubled = 0;
-        if (!ds_checked_size_mul(count, 2, &doubled) || doubled > max_buckets) {
-            count = needed;
-            break;
-        }
-        count = doubled;
-    }
+    size_t count =
+        ds_internal_grow_capacity(set->bucket_count, HASH_SET_INITIAL_BUCKETS, needed, max_buckets);
     *out = count;
     return DS_OK;
 }
 
 static ds_status hash_set_rehash_to(ds_hash_set *set, size_t bucket_count) {
     assert(bucket_count > 0);
-    if (bucket_count > ds_capacity_limit(sizeof(*set->buckets))) {
+    if (bucket_count > ds_internal_capacity_limit(sizeof(*set->buckets))) {
         return DS_ERR_OVERFLOW;
     }
 
     size_t bytes = 0;
-    if (!ds_checked_size_mul(bucket_count, sizeof(*set->buckets), &bytes)) {
+    if (ckd_mul(&bytes, bucket_count, sizeof(*set->buckets))) {
         return DS_ERR_OVERFLOW;
     }
     struct ds_hash_set_node **new_buckets = set->alloc.alloc(set->alloc.ctx, bytes);
@@ -148,7 +140,7 @@ void ds_hash_set_init(
     assert(alloc->free != nullptr);
 
     size_t node_bytes = 0;
-    if (!ds_checked_size_add(sizeof(struct ds_hash_set_node), key_size, &node_bytes)) {
+    if (ckd_add(&node_bytes, sizeof(struct ds_hash_set_node), key_size)) {
         node_bytes = 0;
     }
 
@@ -218,7 +210,7 @@ ds_status ds_hash_set_insert(ds_hash_set *set, const void *key, bool *inserted) 
     }
 
     size_t new_len = 0;
-    if (!ds_checked_size_add(set->len, 1, &new_len)) {
+    if (ckd_add(&new_len, set->len, 1)) {
         return DS_ERR_OVERFLOW;
     }
     bool grow = set->bucket_count == 0 || new_len > set->bucket_count;
@@ -299,7 +291,7 @@ ds_status ds_hash_set_resize(ds_hash_set *set, size_t bucket_count) {
         set->bucket_count = 0;
         return DS_OK;
     }
-    if (bucket_count > ds_capacity_limit(sizeof(*set->buckets))) {
+    if (bucket_count > ds_internal_capacity_limit(sizeof(*set->buckets))) {
         return DS_ERR_OVERFLOW;
     }
     if (bucket_count == set->bucket_count) {

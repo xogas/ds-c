@@ -1,11 +1,13 @@
 #include <assert.h>
+#include <stdckdint.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 
-#include "checked.h"
 #include "ds-c/allocator.h"
 #include "ds-c/hash_map.h"
 #include "ds-c/status.h"
+#include "internal.h"
 
 enum {
     HASH_MAP_INITIAL_BUCKETS = 8,
@@ -46,17 +48,17 @@ static bool hash_map_layout(
 ) {
     size_t align = alignof(max_align_t);
     size_t rounded_key_size = 0;
-    if (!ds_checked_size_add(key_size, align - 1, &rounded_key_size)) {
+    if (ckd_add(&rounded_key_size, key_size, align - 1)) {
         return false;
     }
     rounded_key_size -= rounded_key_size % align;
 
     size_t value_start = 0;
-    if (!ds_checked_size_add(sizeof(struct ds_hash_map_node), rounded_key_size, &value_start)) {
+    if (ckd_add(&value_start, sizeof(struct ds_hash_map_node), rounded_key_size)) {
         return false;
     }
     size_t total = 0;
-    if (!ds_checked_size_add(value_start, value_size, &total)) {
+    if (ckd_add(&total, value_start, value_size)) {
         return false;
     }
     *value_offset = value_start;
@@ -65,35 +67,25 @@ static bool hash_map_layout(
 }
 
 static ds_status hash_map_next_buckets(const ds_hash_map *map, size_t needed, size_t *out) {
-    size_t max_buckets = ds_capacity_limit(sizeof(*map->buckets));
+    size_t max_buckets = ds_internal_capacity_limit(sizeof(*map->buckets));
     if (needed > max_buckets) {
         return DS_ERR_OVERFLOW;
     }
 
-    size_t count = map->bucket_count == 0 ? HASH_MAP_INITIAL_BUCKETS : map->bucket_count;
-    if (count > max_buckets) {
-        count = max_buckets;
-    }
-    while (count < needed) {
-        size_t doubled = 0;
-        if (!ds_checked_size_mul(count, 2, &doubled) || doubled > max_buckets) {
-            count = needed;
-            break;
-        }
-        count = doubled;
-    }
+    size_t count =
+        ds_internal_grow_capacity(map->bucket_count, HASH_MAP_INITIAL_BUCKETS, needed, max_buckets);
     *out = count;
     return DS_OK;
 }
 
 static ds_status hash_map_rehash_to(ds_hash_map *map, size_t bucket_count) {
     assert(bucket_count > 0);
-    if (bucket_count > ds_capacity_limit(sizeof(*map->buckets))) {
+    if (bucket_count > ds_internal_capacity_limit(sizeof(*map->buckets))) {
         return DS_ERR_OVERFLOW;
     }
 
     size_t bytes = 0;
-    if (!ds_checked_size_mul(bucket_count, sizeof(*map->buckets), &bytes)) {
+    if (ckd_mul(&bytes, bucket_count, sizeof(*map->buckets))) {
         return DS_ERR_OVERFLOW;
     }
     struct ds_hash_map_node **new_buckets = map->alloc.alloc(map->alloc.ctx, bytes);
@@ -264,7 +256,7 @@ ds_status ds_hash_map_insert(ds_hash_map *map, const void *key, const void *valu
     }
 
     size_t new_len = 0;
-    if (!ds_checked_size_add(map->len, 1, &new_len)) {
+    if (ckd_add(&new_len, map->len, 1)) {
         return DS_ERR_OVERFLOW;
     }
     bool grow = map->bucket_count == 0 || new_len > map->bucket_count;
@@ -353,7 +345,7 @@ ds_status ds_hash_map_resize(ds_hash_map *map, size_t bucket_count) {
         map->bucket_count = 0;
         return DS_OK;
     }
-    if (bucket_count > ds_capacity_limit(sizeof(*map->buckets))) {
+    if (bucket_count > ds_internal_capacity_limit(sizeof(*map->buckets))) {
         return DS_ERR_OVERFLOW;
     }
     if (bucket_count == map->bucket_count) {

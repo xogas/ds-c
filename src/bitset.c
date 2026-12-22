@@ -1,14 +1,15 @@
 #include <assert.h>
 #include <limits.h>
 #include <stdbit.h>
+#include <stdckdint.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
-#include "checked.h"
 #include "ds-c/allocator.h"
 #include "ds-c/bitset.h"
 #include "ds-c/status.h"
+#include "internal.h"
 
 typedef uint64_t bitset_word;
 
@@ -58,25 +59,14 @@ static ds_status bitset_grow_words(ds_bitset *b, size_t needed_words) {
         return DS_ERR_OVERFLOW;
     }
 
-    size_t new_words = old_words == 0 ? 1 : old_words;
-    if (new_words > max_words) {
-        new_words = max_words;
-    }
-    while (new_words < needed_words) {
-        size_t doubled = 0;
-        if (!ds_checked_size_mul(new_words, 2, &doubled) || doubled > max_words) {
-            new_words = needed_words;
-            break;
-        }
-        new_words = doubled;
-    }
+    size_t new_words = ds_internal_grow_capacity(old_words, 1, needed_words, max_words);
 
     size_t new_cap_bits = 0;
     size_t old_bytes = 0;
     size_t new_bytes = 0;
-    if (!ds_checked_size_mul(new_words, BITSET_WORD_BITS, &new_cap_bits) ||
-        !ds_checked_size_mul(old_words, sizeof(bitset_word), &old_bytes) ||
-        !ds_checked_size_mul(new_words, sizeof(bitset_word), &new_bytes)) {
+    if (ckd_mul(&new_cap_bits, new_words, BITSET_WORD_BITS) ||
+        ckd_mul(&old_bytes, old_words, sizeof(bitset_word)) ||
+        ckd_mul(&new_bytes, new_words, sizeof(bitset_word))) {
         return DS_ERR_OVERFLOW;
     }
 

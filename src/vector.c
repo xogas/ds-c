@@ -1,23 +1,24 @@
 #include <assert.h>
+#include <stdckdint.h>
+#include <stdint.h>
 #include <string.h>
 
-#include "checked.h"
 #include "ds-c/allocator.h"
 #include "ds-c/status.h"
 #include "ds-c/vector.h"
+#include "internal.h"
 
 static ds_status vector_set_capacity(ds_vector *v, size_t new_cap) {
     if (new_cap == v->cap) {
         return DS_OK;
     }
-    if (new_cap > ds_capacity_limit(v->elem_size)) {
+    if (new_cap > ds_internal_capacity_limit(v->elem_size)) {
         return DS_ERR_OVERFLOW;
     }
 
     size_t old_bytes = 0;
     size_t new_bytes = 0;
-    if (!ds_checked_size_mul(v->cap, v->elem_size, &old_bytes) ||
-        !ds_checked_size_mul(new_cap, v->elem_size, &new_bytes)) {
+    if (ckd_mul(&old_bytes, v->cap, v->elem_size) || ckd_mul(&new_bytes, new_cap, v->elem_size)) {
         return DS_ERR_OVERFLOW;
     }
     if (new_cap == 0) {
@@ -102,23 +103,12 @@ ds_status ds_vector_reserve(ds_vector *v, size_t min_cap) {
         return DS_OK;
     }
 
-    size_t max_cap = ds_capacity_limit(v->elem_size);
+    size_t max_cap = ds_internal_capacity_limit(v->elem_size);
     if (min_cap > max_cap) {
         return DS_ERR_OVERFLOW;
     }
 
-    size_t new_cap = v->cap == 0 ? 8 : v->cap;
-    if (new_cap > max_cap) {
-        new_cap = max_cap;
-    }
-    while (new_cap < min_cap) {
-        size_t doubled = 0;
-        if (!ds_checked_size_mul(new_cap, 2, &doubled) || doubled > max_cap) {
-            new_cap = min_cap;
-            break;
-        }
-        new_cap = doubled;
-    }
+    size_t new_cap = ds_internal_grow_capacity(v->cap, 8, min_cap, max_cap);
 
     return vector_set_capacity(v, new_cap);
 }
@@ -162,7 +152,7 @@ ds_status ds_vector_insert(ds_vector *v, size_t index, const void *value) {
     assert(index <= v->len);
 
     size_t new_len = 0;
-    if (!ds_checked_size_add(v->len, 1, &new_len)) {
+    if (ckd_add(&new_len, v->len, 1)) {
         return DS_ERR_OVERFLOW;
     }
     ds_status st = ds_vector_reserve(v, new_len);

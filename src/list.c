@@ -1,8 +1,8 @@
 #include <assert.h>
+#include <stdckdint.h>
 #include <stddef.h>
 #include <string.h>
 
-#include "checked.h"
 #include "ds-c/allocator.h"
 #include "ds-c/list.h"
 #include "ds-c/status.h"
@@ -29,7 +29,7 @@ static const unsigned char *list_node_cvalue(const ds_list_node *node) {
 
 static ds_status list_new_node(ds_list *list, const void *value, ds_list_node **out) {
     size_t bytes = 0;
-    if (!ds_checked_size_add(sizeof(ds_list_node), list->elem_size, &bytes)) {
+    if (ckd_add(&bytes, sizeof(ds_list_node), list->elem_size)) {
         return DS_ERR_OVERFLOW;
     }
     ds_list_node *node = list->alloc.alloc(list->alloc.ctx, bytes);
@@ -89,7 +89,7 @@ static ds_status list_insert_node(
     ds_list *list, ds_list_node *pos, const void *value, ds_list_node **out
 ) {
     size_t new_len = 0;
-    if (!ds_checked_size_add(list->len, 1, &new_len)) {
+    if (ckd_add(&new_len, list->len, 1)) {
         return DS_ERR_OVERFLOW;
     }
     ds_list_node *node = nullptr;

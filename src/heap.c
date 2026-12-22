@@ -1,11 +1,13 @@
 #include <assert.h>
+#include <stdckdint.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 
-#include "checked.h"
 #include "ds-c/allocator.h"
 #include "ds-c/heap.h"
 #include "ds-c/status.h"
+#include "internal.h"
 
 enum {
     HEAP_INITIAL_CAP = 8,
@@ -72,28 +74,17 @@ static ds_status heap_reserve_storage(ds_heap *heap, size_t min_cap) {
         return DS_OK;
     }
 
-    size_t max_cap = ds_capacity_limit(heap->elem_size);
+    size_t max_cap = ds_internal_capacity_limit(heap->elem_size);
     if (min_cap > max_cap) {
         return DS_ERR_OVERFLOW;
     }
 
-    size_t new_cap = heap->cap == 0 ? HEAP_INITIAL_CAP : heap->cap;
-    if (new_cap > max_cap) {
-        new_cap = max_cap;
-    }
-    while (new_cap < min_cap) {
-        size_t doubled = 0;
-        if (!ds_checked_size_mul(new_cap, 2, &doubled) || doubled > max_cap) {
-            new_cap = min_cap;
-            break;
-        }
-        new_cap = doubled;
-    }
+    size_t new_cap = ds_internal_grow_capacity(heap->cap, HEAP_INITIAL_CAP, min_cap, max_cap);
 
     size_t old_bytes = 0;
     size_t new_bytes = 0;
-    if (!ds_checked_size_mul(heap->cap, heap->elem_size, &old_bytes) ||
-        !ds_checked_size_mul(new_cap, heap->elem_size, &new_bytes)) {
+    if (ckd_mul(&old_bytes, heap->cap, heap->elem_size) ||
+        ckd_mul(&new_bytes, new_cap, heap->elem_size)) {
         return DS_ERR_OVERFLOW;
     }
 
@@ -119,8 +110,7 @@ static ds_status heap_reserve_storage(ds_heap *heap, size_t min_cap) {
 }
 
 void ds_heap_init(
-    ds_heap *heap, size_t elem_size, ds_heap_compare_fn compare, void *ctx,
-    const ds_allocator *alloc
+    ds_heap *heap, size_t elem_size, ds_heap_compare_fn compare, void *ctx, const ds_allocator *alloc
 ) {
     assert(heap != nullptr);
     assert(compare != nullptr);
@@ -199,7 +189,7 @@ ds_status ds_heap_push(ds_heap *heap, const void *value) {
     assert(value != nullptr);
 
     size_t new_len = 0;
-    if (!ds_checked_size_add(heap->len, 1, &new_len)) {
+    if (ckd_add(&new_len, heap->len, 1)) {
         return DS_ERR_OVERFLOW;
     }
     ds_status st = heap_reserve_storage(heap, new_len);

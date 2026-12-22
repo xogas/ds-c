@@ -1,11 +1,12 @@
 #include <assert.h>
+#include <stdckdint.h>
 #include <stdint.h>
 #include <string.h>
 
-#include "checked.h"
 #include "ds-c/allocator.h"
 #include "ds-c/status.h"
 #include "ds-c/string.h"
+#include "internal.h"
 
 /* True when [src, src_len) intersects s's storage; null src with zero
  * length never overlaps. Uses integer addresses so the comparison is
@@ -34,23 +35,12 @@ static ds_status string_reserve_storage(ds_string *s, size_t min_cap) {
         return DS_OK;
     }
 
-    size_t max_cap = ds_capacity_limit(1);
+    size_t max_cap = ds_internal_capacity_limit(1);
     if (min_cap > max_cap) {
         return DS_ERR_OVERFLOW;
     }
 
-    size_t new_cap = s->cap == 0 ? 8 : s->cap;
-    if (new_cap > max_cap) {
-        new_cap = max_cap;
-    }
-    while (new_cap < min_cap) {
-        size_t doubled = 0;
-        if (!ds_checked_size_mul(new_cap, 2, &doubled) || doubled > max_cap) {
-            new_cap = min_cap;
-            break;
-        }
-        new_cap = doubled;
-    }
+    size_t new_cap = ds_internal_grow_capacity(s->cap, 8, min_cap, max_cap);
 
     void *new_data = nullptr;
     if (s->data == nullptr) {
@@ -142,7 +132,7 @@ ds_status ds_string_append(ds_string *s, const char *src, size_t src_len) {
     assert(src != nullptr || src_len == 0);
     assert(!string_overlaps(s, src, src_len));
 
-    if (src_len > ds_capacity_limit(1) - s->len) {
+    if (src_len > ds_internal_capacity_limit(1) - s->len) {
         return DS_ERR_OVERFLOW;
     }
     ds_status st = string_reserve_storage(s, s->len + src_len);
@@ -162,7 +152,7 @@ ds_status ds_string_insert(ds_string *s, size_t index, const char *src, size_t s
     assert(index <= s->len);
     assert(!string_overlaps(s, src, src_len));
 
-    if (src_len > ds_capacity_limit(1) - s->len) {
+    if (src_len > ds_internal_capacity_limit(1) - s->len) {
         return DS_ERR_OVERFLOW;
     }
     ds_status st = string_reserve_storage(s, s->len + src_len);

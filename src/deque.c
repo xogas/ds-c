@@ -1,10 +1,12 @@
 #include <assert.h>
+#include <stdckdint.h>
+#include <stdint.h>
 #include <string.h>
 
-#include "checked.h"
 #include "ds-c/allocator.h"
 #include "ds-c/deque.h"
 #include "ds-c/status.h"
+#include "internal.h"
 
 enum {
     DEQUE_INITIAL_CAP = 8,
@@ -28,28 +30,16 @@ static ds_status deque_reserve_storage(ds_deque *d, size_t min_cap) {
         return DS_OK;
     }
 
-    size_t max_cap = ds_capacity_limit(d->elem_size);
+    size_t max_cap = ds_internal_capacity_limit(d->elem_size);
     if (min_cap > max_cap) {
         return DS_ERR_OVERFLOW;
     }
 
-    size_t new_cap = d->cap == 0 ? DEQUE_INITIAL_CAP : d->cap;
-    if (new_cap > max_cap) {
-        new_cap = max_cap;
-    }
-    while (new_cap < min_cap) {
-        size_t doubled = 0;
-        if (!ds_checked_size_mul(new_cap, 2, &doubled) || doubled > max_cap) {
-            new_cap = min_cap;
-            break;
-        }
-        new_cap = doubled;
-    }
+    size_t new_cap = ds_internal_grow_capacity(d->cap, DEQUE_INITIAL_CAP, min_cap, max_cap);
 
     size_t old_bytes = 0;
     size_t new_bytes = 0;
-    if (!ds_checked_size_mul(d->cap, d->elem_size, &old_bytes) ||
-        !ds_checked_size_mul(new_cap, d->elem_size, &new_bytes)) {
+    if (ckd_mul(&old_bytes, d->cap, d->elem_size) || ckd_mul(&new_bytes, new_cap, d->elem_size)) {
         return DS_ERR_OVERFLOW;
     }
 
@@ -139,7 +129,7 @@ ds_status ds_deque_push_back(ds_deque *d, const void *value) {
     assert(value != nullptr);
 
     size_t new_len = 0;
-    if (!ds_checked_size_add(d->len, 1, &new_len)) {
+    if (ckd_add(&new_len, d->len, 1)) {
         return DS_ERR_OVERFLOW;
     }
     ds_status st = deque_reserve_storage(d, new_len);
@@ -157,7 +147,7 @@ ds_status ds_deque_push_front(ds_deque *d, const void *value) {
     assert(value != nullptr);
 
     size_t new_len = 0;
-    if (!ds_checked_size_add(d->len, 1, &new_len)) {
+    if (ckd_add(&new_len, d->len, 1)) {
         return DS_ERR_OVERFLOW;
     }
     ds_status st = deque_reserve_storage(d, new_len);
