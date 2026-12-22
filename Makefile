@@ -1,6 +1,5 @@
 CC := cc
 AR ?= ar
-BEAR ?= bear
 CFLAGS ?= -std=c23 -pedantic-errors -Wall -Wextra -Werror -Wshadow -Wconversion -Wunused -O2 -g
 CPPFLAGS ?= -Iinclude
 TEST_CPPFLAGS := $(CPPFLAGS) -Itests
@@ -66,18 +65,13 @@ $(BUILD_DIR)/benchmarks/%: benchmarks/%.c $(LIB)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) -o $@
 
 benchmarks: $(BENCH_BINS)
-	@if [ -z "$(BENCH_BINS)" ]; then \
-		echo "No benchmark programs"; \
-	else \
-		./scripts/run.sh $(BENCH_BINS); \
-	fi
+	./scripts/run.sh $(BENCH_BINS)
 
 clean:
 	rm -rf $(BUILD_DIR) $(SANITIZE_BUILD_DIR)
 
 compile-commands:
-	$(MAKE) clean
-	$(BEAR) --output compile_commands.json -- $(MAKE) $(LIB) $(TEST_BINS) $(BENCH_BINS)
+	./scripts/compile-commands.sh $(LIB) $(TEST_BINS) $(BENCH_BINS)
 
 -include $(LIB_OBJS:.o=.d)
 -include $(SAN_LIB_OBJS:.o=.d)
