@@ -3,7 +3,6 @@
 
 #include "ds-c/status.h"
 #include "ds-c/string.h"
-#include "ds-c/string_view.h"
 
 static int finish(ds_string *s, int code) {
     ds_string_free(s);
