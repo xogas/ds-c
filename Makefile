@@ -8,14 +8,14 @@ SANITIZE_CFLAGS := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-o
 BUILD_DIR := build
 SANITIZE_BUILD_DIR := build-san
 
-LIB_SRCS := $(wildcard src/datastruct/*.c src/algorithms/*.c)
+LIB_SRCS := $(wildcard src/*/*.c)
 LIB_OBJS := $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(LIB_SRCS))
 SAN_LIB_OBJS := $(patsubst src/%.c,$(SANITIZE_BUILD_DIR)/%.o,$(LIB_SRCS))
 
 LIB := $(BUILD_DIR)/libdsa.a
 SAN_LIB := $(SANITIZE_BUILD_DIR)/libdsa.a
 
-TEST_SRCS := $(wildcard tests/datastruct/*.c tests/algorithms/*.c)
+TEST_SRCS := $(wildcard tests/*/*.c)
 TEST_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/tests/%,$(TEST_SRCS))
 SAN_TEST_BINS := $(patsubst tests/%.c,$(SANITIZE_BUILD_DIR)/tests/%,$(TEST_SRCS))
 
