@@ -17,7 +17,7 @@
 ## Tests
 
 - Place data-structure tests in `tests/datastruct/test_<container>.c` and algorithm tests in `tests/algorithms/test_<name>.c`.
-- Use the existing `tests/test_common.h` harness (`TEST`, `CHECK`, `RUN_TEST`, `TEST_SUMMARY`); do not introduce an external test framework.
+- Use the existing `tests/test_common.h` harness (`TEST`, `CHECK`, `RUN_TEST`, `TEST_SUMMARY`).
 - Required checks for a completed change: `make test` and `make sanitize`.
 
 ## Commits
