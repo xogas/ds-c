@@ -6,6 +6,7 @@
 - datastruct is the storage layer and must not depend on algorithms. algorithms may depend on datastruct.
 - Public headers live in include/datastruct/ and include/algorithms/; implementations mirror them in src/. The build produces one static library, build/libdsa.a.
 - Benchmarks are standalone programs under benchmarks/; make benchmarks builds and runs them. Prefer composition over duplicated storage when the layers allow it.
+- Examples are standalone programs under examples/; make examples builds and runs them.
 
 ## Project Conventions
 

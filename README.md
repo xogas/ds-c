@@ -11,6 +11,7 @@ make lib        # build build/libdsa.a
 make test       # run tests (normal build)
 make sanitize   # run tests under ASan/UBSan
 make benchmarks # build and run benchmark programs
+make examples   # build and run example programs
 make clean
 ```
 

@@ -30,8 +30,11 @@ The library is open-ended: there is no closed module list and no fixed completio
 - Tests live under `tests/datastruct/` and `tests/algorithms/`.
 - Benchmarks live under `benchmarks/` and cover both layers.
 - Benchmark sources are standalone programs with main(); make benchmarks builds and runs them.
-- Supported targets: `make lib`, `make test`, `make sanitize`, `make benchmarks`, `make clean`.
+- Examples live under `examples/` and cover both layers.
+- Example sources are standalone programs with main(); make examples builds and runs them.
+- Supported targets: `make lib`, `make test`, `make sanitize`, `make benchmarks`, `make examples`, `make clean`.
 - Benchmarks are informational, excluded from make test and make sanitize, and timed in normal optimized builds.
+- Examples are excluded from make test and make sanitize.
 - Strict C23 only; no GNU extensions.
 
 ## Lifecycle
@@ -42,6 +45,5 @@ The library is open-ended: there is no closed module list and no fixed completio
 ## Non-Goals
 
 - Standalone stack or queue modules; stack and queue are usage patterns over storage structures.
-- An examples/ layer.
 - Allocator abstraction, failure injection, arena, pool, slab, and thread-safe allocators.
 - Thread safety, serialization, production performance guarantees, and ABI stability.
