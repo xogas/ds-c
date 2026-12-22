@@ -1,10 +1,31 @@
 #include <assert.h>
+#include <stdint.h>
 #include <string.h>
 
 #include "checked.h"
 #include "ds-c/allocator.h"
 #include "ds-c/status.h"
 #include "ds-c/string.h"
+
+/* True when [src, src_len) intersects s's storage; null src with zero
+ * length never overlaps. Uses integer addresses so the comparison is
+ * defined even for unrelated objects, and compares distances so a huge
+ * src_len cannot wrap the endpoint. */
+static bool string_overlaps(const ds_string *s, const char *src, size_t src_len) {
+    if (src == nullptr || s->data == nullptr || src_len == 0) {
+        return false;
+    }
+    uintptr_t src_start = (uintptr_t)src;
+    uintptr_t store_start = (uintptr_t)s->data;
+    uintptr_t store_end = store_start + s->cap;
+    if (src_start >= store_end) {
+        return false;
+    }
+    if (src_start >= store_start) {
+        return true;
+    }
+    return (uintptr_t)src_len > store_start - src_start;
+}
 
 /* Grows storage to at least min_cap bytes; preserves len bytes; strong
  * guarantee. */
@@ -103,6 +124,7 @@ ds_status ds_string_reserve(ds_string *s, size_t min_cap) {
 ds_status ds_string_assign(ds_string *s, const char *src, size_t src_len) {
     assert(s != nullptr);
     assert(src != nullptr || src_len == 0);
+    assert(!string_overlaps(s, src, src_len));
 
     ds_status st = string_reserve_storage(s, src_len);
     if (st != DS_OK) {
@@ -118,6 +140,7 @@ ds_status ds_string_assign(ds_string *s, const char *src, size_t src_len) {
 ds_status ds_string_append(ds_string *s, const char *src, size_t src_len) {
     assert(s != nullptr);
     assert(src != nullptr || src_len == 0);
+    assert(!string_overlaps(s, src, src_len));
 
     if (src_len > ds_capacity_limit(1) - s->len) {
         return DS_ERR_OVERFLOW;
@@ -137,6 +160,7 @@ ds_status ds_string_insert(ds_string *s, size_t index, const char *src, size_t s
     assert(s != nullptr);
     assert(src != nullptr || src_len == 0);
     assert(index <= s->len);
+    assert(!string_overlaps(s, src, src_len));
 
     if (src_len > ds_capacity_limit(1) - s->len) {
         return DS_ERR_OVERFLOW;
