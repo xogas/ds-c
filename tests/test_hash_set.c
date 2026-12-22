@@ -41,7 +41,6 @@ TEST(test_init_and_empty) {
     hash_ctx ctx = {.modulus = 4};
     ds_hash_set set;
     ds_hash_set_init(&set, sizeof(int), int_hash, int_equal, &ctx, nullptr);
-    CHECK(set.map.value_size == 0);
     CHECK(ds_hash_set_len(&set) == 0);
     CHECK(ds_hash_set_is_empty(&set));
     CHECK(ds_hash_set_bucket_count(&set) == 0);
@@ -125,7 +124,7 @@ TEST(test_collisions_erase_clear) {
     CHECK(ds_hash_set_len(&set) == 2);
 
     size_t bucket_count = ds_hash_set_bucket_count(&set);
-    size_t bucket_bytes = bucket_count * sizeof(*set.map.buckets);
+    size_t bucket_bytes = bucket_count * sizeof(*set.buckets);
     ds_hash_set_clear(&set);
     CHECK(ds_hash_set_len(&set) == 0);
     CHECK(ds_hash_set_bucket_count(&set) == bucket_count);
