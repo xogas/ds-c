@@ -20,13 +20,10 @@ TEST_SRCS := $(wildcard tests/*/*.c)
 TEST_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/tests/%,$(TEST_SRCS))
 SAN_TEST_BINS := $(patsubst tests/%.c,$(SANITIZE_BUILD_DIR)/tests/%,$(TEST_SRCS))
 
-BENCH_SRCS := $(wildcard benchmarks/*.c benchmarks/*/*.c)
-BENCH_BINS := $(patsubst benchmarks/%.c,$(BUILD_DIR)/benchmarks/%,$(BENCH_SRCS))
-
 EXAMPLE_SRCS := $(wildcard examples/*.c examples/*/*.c)
 EXAMPLE_BINS := $(patsubst examples/%.c,$(BUILD_DIR)/examples/%,$(EXAMPLE_SRCS))
 
-.PHONY: all lib test sanitize benchmarks examples clean compile-commands
+.PHONY: all lib test sanitize examples clean compile-commands
 
 all: lib
 
@@ -64,13 +61,6 @@ $(SANITIZE_BUILD_DIR)/tests/%: tests/%.c $(SAN_LIB)
 	mkdir -p $(dir $@)
 	$(CC) $(TEST_CPPFLAGS) $(CFLAGS) $(SANITIZE_CFLAGS) $< $(SAN_LIB) -o $@
 
-$(BUILD_DIR)/benchmarks/%: benchmarks/%.c $(LIB)
-	mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) -o $@
-
-benchmarks: $(BENCH_BINS)
-	./scripts/run.sh $(BENCH_BINS)
-
 $(BUILD_DIR)/examples/%: examples/%.c $(LIB)
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $< $(LIB) -o $@
@@ -83,7 +73,7 @@ clean:
 
 compile-commands:
 	$(MAKE) clean
-	$(BEAR) --output compile_commands.json -- $(MAKE) $(LIB) $(TEST_BINS) $(BENCH_BINS) $(EXAMPLE_BINS)
+	$(BEAR) --output compile_commands.json -- $(MAKE) $(LIB) $(TEST_BINS) $(EXAMPLE_BINS)
 
 -include $(LIB_OBJS:.o=.d)
 -include $(SAN_LIB_OBJS:.o=.d)

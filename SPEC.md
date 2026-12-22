@@ -28,12 +28,9 @@ The library is open-ended: there is no closed module list and no fixed completio
 ## Layout and Build
 
 - Tests live under `tests/datastruct/` and `tests/algorithms/`.
-- Benchmarks live under `benchmarks/` and cover both layers.
-- Benchmark sources are standalone programs with main(); make benchmarks builds and runs them.
 - Examples live under `examples/` and cover both layers.
 - Example sources are standalone programs with main(); make examples builds and runs them.
-- Supported targets: `make lib`, `make test`, `make sanitize`, `make benchmarks`, `make examples`, `make clean`.
-- Benchmarks are informational, excluded from make test and make sanitize, and timed in normal optimized builds.
+- Supported targets: `make lib`, `make test`, `make sanitize`, `make examples`, `make clean`.
 - Examples are excluded from make test and make sanitize.
 - Strict C23 only; no GNU extensions.
 
