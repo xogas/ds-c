@@ -2,28 +2,31 @@
 
 ## Architecture
 
+- The library has two layers. datastruct manages storage, layout, and invariants; algorithms contains algorithms and algorithm-specific structures that may consume datastruct. Only the forward dependency is allowed.
+- Public headers live in include/; implementations live in src/; both layers build into build/libdsa.a.
 - Containers own backing storage; elements are copied bytewise; resources referenced by elements remain caller-owned.
 - Storage uses malloc, realloc, and free directly. Failures return ds_status and leave the object unchanged. There is no allocator abstraction.
 - Generic containers expose runtime byte APIs; typed handle macros wrap them where defined. The heap is runtime-only.
-- The library exports storage structures only. Algorithm code lives in top-level algorithms/ and benchmark code in benchmarks/; they may include the library, and the library never includes them.
 - Low-level containers are independent; higher-level structures and algorithms may compose them. Dependencies are acyclic.
 - The heap will compose vector when it is reworked.
 
 ## Structure Choices
 
-- list: intrusive doubly linked list (Linux list_head style); no owning sentinel list.
-- ring_buffer: growable; covers queue; no fixed-capacity variant.
-- hash: separate-chaining hash_map and linear-probing open_hash_map with tombstones, plus a comparison benchmark.
-- tree: red-black tree; no AVL tree.
-- trie: uncompressed byte trie; no compressed radix tree.
-- graph: algorithms in algorithms/; no library container.
-- algorithm-specific helpers, such as union_find for Kruskal, live in algorithms/ and are not library modules.
+Initial choices, not permanent exclusions:
+
+- list: intrusive doubly linked list, Linux list_head style.
+- ring_buffer: growable; covers queue.
+- hash: separate-chaining hash_map and linear-probing open_hash_map with tombstones.
+- tree: red-black tree.
+- trie: uncompressed byte trie.
+- graph representation and graph algorithms: algorithms layer.
+- algorithm-specific helpers, such as union_find for Kruskal: algorithms layer.
 - stack and queue: usage patterns, not modules.
 
 ## Tradeoffs
 
-- No allocator interface: smaller API and test surface; deterministic allocation-failure injection is lost, so NOMEM paths are not injection-tested.
-- Unchosen variants are listed in SPEC.md.
+- No allocator interface: smaller API and test surface; allocation-failure injection is not part of the test strategy.
+- One archive contains both layers; algorithms are not shipped as a separate library.
 
 ## C23 Usage
 
@@ -33,13 +36,15 @@
 
 ## Build and Tests
 
+- make lib builds build/libdsa.a from both layer sources.
 - make test runs tests with the normal build.
 - make sanitize runs tests with ASan/UBSan.
-- make run runs examples.
-- Tests use tests/test_common.h; one test file per container.
+- make benchmarks builds and runs the benchmark programs under benchmarks/.
+- Tests use tests/test_common.h; test files live under tests/datastruct/ or tests/algorithms/.
+- Benchmarks are informational, excluded from make test and make sanitize, and timed in normal optimized builds.
 
 ## Dependencies
 
-    algorithms/ -> vector, list, ring_buffer, heap
-    benchmarks/ -> hash_map, open_hash_map
+    algorithms -> datastruct
+    benchmarks -> datastruct, algorithms
     heap -> vector (when reworked)

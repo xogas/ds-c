@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-#include "status.h"
+#include "datastruct/status.h"
 
 /*
  * Runtime byte-oriented hash map with separate chaining.

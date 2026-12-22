@@ -3,8 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "ds-c/heap.h"
-#include "ds-c/status.h"
+#include "datastruct/heap.h"
+#include "datastruct/status.h"
 #include "test_common.h"
 
 typedef struct heap_ctx {

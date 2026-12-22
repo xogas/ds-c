@@ -4,9 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds-c/heap.h"
-#include "ds-c/status.h"
+#include "datastruct/heap.h"
 #include "internal.h"
+#include "datastruct/status.h"
 
 enum {
     HEAP_INITIAL_CAP = 8,

@@ -4,9 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds-c/hash_map.h"
-#include "ds-c/status.h"
+#include "datastruct/hash_map.h"
 #include "internal.h"
+#include "datastruct/status.h"
 
 enum {
     HASH_MAP_INITIAL_BUCKETS = 8,

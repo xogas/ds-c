@@ -3,8 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "ds-c/hash_map.h"
-#include "ds-c/status.h"
+#include "datastruct/hash_map.h"
+#include "datastruct/status.h"
 #include "test_common.h"
 
 typedef struct hash_ctx {

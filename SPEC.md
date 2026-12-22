@@ -2,78 +2,58 @@
 
 ## Purpose
 
-C23 data-structure library for practicing and reusing low-level implementation techniques. It is not a complete data-structure catalog. Production performance, thread safety, serialization, and ABI stability are non-goals.
+dsa-c is a long-lived personal C23 library of storage data structures and algorithms. It is not production software: thread safety, serialization, ABI stability, and production performance are non-goals.
 
-## Selection Criteria
+## Layers
 
-Implement a structure only when all hold:
+- datastruct is the storage layer: structures that decide how data is stored, laid out, and kept invariant. It must not depend on algorithms.
+- algorithms is the upper layer: algorithms and algorithm-specific structures that operate on stored data. It may depend on datastruct. Graph representation and helpers such as union_find are algorithm-layer code.
+- Public headers live in include/datastruct/ and include/algorithms/; implementations mirror them in src/.
+- One static library, build/libdsa.a, contains both layers.
+- Datastruct public symbols and macros use the `ds_` and `DS_` prefixes. Algorithm public symbols and macros use the `dsa_` and `DSA_` prefixes.
+- The dependency direction is one-way: algorithms -> datastruct. Datastruct code must not include algorithm headers.
 
-1. It teaches a low-level technique not yet covered by the library, such as pointer manipulation, memory alignment, state machines, balancing rotations, probing, or tombstones.
-2. It has direct reference or reuse value in later projects.
-3. It is not merely an API wrapper or a small variant of an existing structure.
+## Admission Criteria
 
-Implement in increasing complexity. Document rejected ideas; do not code them.
+Data structures in the datastruct layer must meet all:
 
-A new structure enters implementation only after its API, contract, and acceptance criteria are added to this file.
+1. Teach a low-level technique not yet covered by the layer, such as pointer manipulation, memory alignment, state machines, balancing rotations, probing, or tombstones.
+2. Have direct reference or reuse value.
+3. Not be merely an API wrapper or a small variant of an existing structure.
 
-## Architecture
+Algorithms in the algorithms layer may be any correct algorithm or algorithm-specific structure. Each addition must be tested, and its public contract and complexity must be documented. Duplicates and thin wrappers need a distinct reason.
 
-- No allocator abstraction. Containers call malloc, realloc, and free directly; recoverable failures return ds_status and leave the object unchanged.
-- Layered composition is allowed: low-level storage is independent; higher-level structures and algorithms may compose it. Dependencies form a DAG recorded in DESIGN.md.
-- Only include/ and src/ form the library. Algorithm code lives in top-level algorithms/ and benchmark code in benchmarks/. Those modules may include the library; the library never includes them.
-- stack and queue are usage patterns, not modules: stack is vector push/pop; queue is ring_buffer push/pop.
-- Graphs are not library containers. Graph representation and algorithms live in algorithms/ and compose library structures.
-- One header and one source per data structure. Tests live in `tests/test_<name>.c`; examples live in `examples/`.
-- Standard C23 only; no GNU extensions.
+The library is open-ended: there is no closed module list and no fixed completion target.
 
-## Target Scope
+## Starting Direction
 
-Low-level data structures:
+Data structures: vector, ring_buffer, list (intrusive), hash_map (separate chaining), open_hash_map (linear probing with tombstones), heap, rbtree, trie.
 
-- vector
-- ring_buffer: growable circular buffer
-- list: intrusive doubly linked list, Linux list_head style
-- hash_map: separate chaining
-- open_hash_map: linear probing with tombstones
-- heap: binary heap
-- rbtree: red-black tree
-- trie: uncompressed byte trie
+Algorithms: union_find, graph representation, BFS/DFS, topological sort, cycle detection, Dijkstra, Kruskal.
 
-Algorithms (algorithms/):
+These are starting points, not limits.
 
-- union_find helper for Kruskal
-- adjacency-list graph representation
-- BFS/DFS, topological sort, cycle detection
-- Dijkstra
-- Kruskal
+## Layout and Build
 
-Benchmarks (benchmarks/):
+- Tests live under tests/datastruct/ and tests/algorithms/.
+- Benchmarks live under benchmarks/ and cover both layers.
+- Benchmark sources are standalone programs with main(); make benchmarks builds and runs them.
+- Supported targets: make lib, make test, make sanitize, make benchmarks, make clean.
+- Benchmarks are informational, excluded from make test and make sanitize, and timed in normal optimized builds.
+- Strict C23 only; no GNU extensions.
 
-- chained vs open-addressing hash benchmark
+## Lifecycle
 
-## Exclusions
+- The repository is maintained long term; there is no final archive or feature freeze.
+- Every addition must keep make test and make sanitize passing.
 
-- Standalone stack or queue modules.
-- string, string_view, deque, slist, hash_set, bitset.
-- Owning sentinel list; fixed-capacity ring.
-- AVL tree; red-black tree is the balanced-search-tree choice.
-- Robin Hood probing; linear probing with tombstones is the open-addressing choice.
-- Compressed radix tree; the trie is uncompressed.
-- ordered_set; use a map when needed.
-- Graph container; graph representation and algorithms live in algorithms/.
-- union_find and other algorithm-specific helpers as library modules; they live in algorithms/.
-- Allocator abstraction, failure injection, arena, pool, slab, thread-safe allocators.
-- Thread safety, serialization, production performance guarantees.
-- Other graph algorithms, B-tree, LRU cache, bloom filter, consistent hash ring, node pool.
+## Non-Goals
 
-The hash benchmark is informational, not a performance gate.
-
-## Acceptance
-
-- Run make test and make sanitize; run make run when examples change.
-- Archive when all documents exist, make test and make sanitize pass, and at least one end-to-end example runs. Tag toy-v1. After archive, accept bug fixes only.
-- Track cross-repository status in the external TOTAL_PLAN.md.
+- Standalone stack or queue modules; stack and queue are usage patterns over storage structures.
+- An examples/ layer.
+- Allocator abstraction, failure injection, arena, pool, slab, and thread-safe allocators.
+- Thread safety, serialization, production performance guarantees, and ABI stability.
 
 ## Soft Code Limit
 
-src/ plus include/ has a soft limit of 6000 lines, excluding tests/, examples/, algorithms/, and benchmarks/. Exceeding the limit requires cutting a structure or variant, not extending the architecture.
+include/datastruct/ plus src/datastruct/ has a soft limit of 6000 lines, excluding tests/ and benchmarks/. The algorithms layer is open-ended. Exceeding the datastruct limit requires cutting or simplifying structures, not extending the architecture.
