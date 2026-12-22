@@ -5,29 +5,35 @@
 
 #include "allocator.h"
 #include "status.h"
-#include "vector.h"
 
 /*
- * Runtime (type-erased) binary min-heap backed by ds_vector.
+ * Runtime (type-erased) binary min-heap.
  *
- * Elements are copied byte-for-byte. The heap owns its vector storage; the
- * caller owns the ds_heap object and resources referenced by elements.
- * Element type contract: a complete object type without top-level qualifiers,
- * with alignof <= alignof(max_align_t); array types are not supported. Runtime
+ * The heap owns its contiguous element storage; the caller owns the
+ * ds_heap object and resources referenced by elements. Element type
+ * contract: a complete object type without top-level qualifiers, with
+ * alignof <= alignof(max_align_t); array types are not supported. Runtime
  * functions cannot verify the type; callers must keep elem_size consistent.
  *
- * compare returns negative when lhs has higher priority than rhs, zero when
- * they tie, and positive when lhs has lower priority. This is a min-heap: the
- * root compares no greater than its children, and pop returns elements in
- * nondecreasing compare order. Equal-priority elements may be popped in any
- * order. For a max-heap, invert compare. compare and ctx must remain stable
- * while elements are stored; callbacks must not modify the heap or retain
- * element pointers beyond the call.
+ * Elements are copied byte-for-byte. compare returns negative when lhs has
+ * higher priority than rhs, zero when they tie, and positive when lhs has
+ * lower priority. This is a min-heap: the root compares no greater than its
+ * children, and pop returns elements in nondecreasing compare order. Equal-
+ * priority elements may be popped in any order. For a max-heap, invert
+ * compare. compare and ctx must remain stable while elements are stored;
+ * callbacks must not modify the heap or retain element pointers beyond the
+ * call.
  *
- * No operation returns a borrowed element pointer. peek and pop copy the root
- * into caller-owned out. Value, output, and build array pointers must not
- * overlap heap storage. build replaces all contents with count copied values
- * and heapifies them; count == 0 clears the heap.
+ * Capacity is limited to min(SIZE_MAX / elem_size, PTRDIFF_MAX / elem_size)
+ * elements. Growth starts at 8 elements and doubles; reserve may round up.
+ * Requests beyond the limit fail with DS_ERR_OVERFLOW.
+ *
+ * No operation returns a borrowed element pointer. peek and pop copy the
+ * root into caller-owned out. Value, output, and build array pointers must
+ * not overlap heap storage.
+ *
+ * build replaces all contents with count copied values and heapifies them;
+ * count == 0 clears the heap.
  *
  * reserve, push, and build may allocate. Failure returns DS_ERR_NOMEM or
  * DS_ERR_OVERFLOW and leaves length, capacity, contents, and ownership
@@ -38,26 +44,34 @@
  * freeing requires caller cleanup of element resources first.
  *
  * Complexity (excluding compare and allocator callbacks; one copied element
- * costs O(elem_size) bytes): init, clear, queries, and peek are O(1); push and
- * pop are O(log len) plus element copies; build is O(len) plus reserve; reserve
- * is O(cap) worst case; free is O(1) excluding the vector allocator callback.
+ * costs O(elem_size) bytes): init, clear, queries, and peek are O(1); push
+ * and pop are O(log len) plus element copies; build is O(len) plus reserve;
+ * reserve is O(cap) worst case; free is O(1) excluding the allocator
+ * callback.
  *
- * Thread safety: not thread-safe. Concurrent access to the same heap requires
- * external synchronization. Separate heaps may be used concurrently only if
- * allocator callbacks, compare callbacks, and shared contexts are safe.
+ * Thread safety: not thread-safe. Concurrent access to the same heap
+ * requires external synchronization. Separate heaps may be used concurrently
+ * only if allocator callbacks, compare callbacks, and shared contexts are
+ * safe.
  */
 typedef int (*ds_heap_compare_fn)(const void *lhs, const void *rhs, void *ctx);
 
 typedef struct ds_heap {
-    ds_vector vector;
+    /* Owned element storage; nullptr when cap == 0. */
+    unsigned char *data;
+    size_t len;
+    size_t cap;
+    size_t elem_size;
     ds_heap_compare_fn compare;
     void *ctx;
+    ds_allocator alloc;
 } ds_heap;
 
 /* Inits non-null heap for elem_size > 0 and non-null compare; copies alloc;
  * nullptr = default; ctx is caller-owned. */
 void ds_heap_init(
-    ds_heap *heap, size_t elem_size, ds_heap_compare_fn compare, void *ctx, const ds_allocator *alloc
+    ds_heap *heap, size_t elem_size, ds_heap_compare_fn compare, void *ctx,
+    const ds_allocator *alloc
 );
 
 /* Frees storage and resets heap; idempotent; caller owns heap. */
