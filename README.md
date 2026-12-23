@@ -1,13 +1,13 @@
-# dsa-c
+# ds-c
 
-C23 library of storage data structures and algorithms for long-term personal use.
+C23 library of concrete and abstract data structures for long-term personal use.
 
 ## Build
 
 Requires GCC, make, and ar.
 
 ```sh
-make lib        # build build/libdsa.a
+make lib        # build build/libds.a
 make test       # run tests (normal build)
 make sanitize   # run tests under ASan/UBSan
 make examples   # build and run example programs
@@ -17,7 +17,7 @@ make clean
 The library has two layers:
 
 - ds manages how data is stored and laid out;
-- algorithms contains algorithms and algorithm-specific structures that may depend on ds.
+- adt defines abstract data structures over concrete storage and may depend on ds.
 
 ## License
 

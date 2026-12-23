@@ -13,8 +13,8 @@ LIB_SRCS := $(wildcard src/*/*.c)
 LIB_OBJS := $(patsubst src/%.c,$(BUILD_DIR)/%.o,$(LIB_SRCS))
 SAN_LIB_OBJS := $(patsubst src/%.c,$(SANITIZE_BUILD_DIR)/%.o,$(LIB_SRCS))
 
-LIB := $(BUILD_DIR)/libdsa.a
-SAN_LIB := $(SANITIZE_BUILD_DIR)/libdsa.a
+LIB := $(BUILD_DIR)/libds.a
+SAN_LIB := $(SANITIZE_BUILD_DIR)/libds.a
 
 TEST_SRCS := $(wildcard tests/*/*.c)
 TEST_BINS := $(patsubst tests/%.c,$(BUILD_DIR)/tests/%,$(TEST_SRCS))
