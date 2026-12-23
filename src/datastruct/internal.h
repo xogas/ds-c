@@ -45,4 +45,18 @@ static inline size_t ds_internal_grow_capacity(
     return new_cap;
 }
 
+/* Rounds value up to a multiple of alignment; returns false on overflow.
+ * alignment must be > 0. */
+static inline bool ds_internal_align_up(size_t value, size_t alignment, size_t *out) {
+    if (alignment == 0) {
+        return false;
+    }
+    size_t sum = 0;
+    if (ckd_add(&sum, value, alignment - 1)) {
+        return false;
+    }
+    *out = sum - (sum % alignment);
+    return true;
+}
+
 #endif /* DS_C_INTERNAL_H */
