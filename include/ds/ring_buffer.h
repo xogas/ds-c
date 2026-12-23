@@ -6,7 +6,7 @@
 #include "status.h"
 
 /*
- * Type-erased growable FIFO ring buffer. Caller owns *rb; rb owns its backing
+ * Type-erased growable ring buffer. Caller owns *rb; rb owns its backing
  * storage. Elements are copied bytewise and never cleaned up.
  *
  * Element type must be a complete, unqualified, non-array object type with
@@ -15,14 +15,16 @@
  * requests return DS_ERR_OVERFLOW. Allocation failure returns DS_ERR_NOMEM;
  * failures leave rb unchanged. Calls are not thread-safe.
  *
- * push adds at the back; pop and peek observe the front. head is the index of
- * the front element in data and is 0 when len == 0. value and out must be
- * non-null and must not overlap the backing storage. No pointer into the
- * backing storage is exposed. pop and peek require len > 0. Treat the struct
- * fields as read-only; use the functions to change the buffer.
+ * push adds at the back; push_front adds at the front. pop and peek observe the
+ * front; pop_back and peek_back observe the back. head is the index of the
+ * front element in data and is 0 when len == 0. value and out must be non-null
+ * and must not overlap the backing storage. No pointer into the backing
+ * storage is exposed. pop, pop_back, peek, and peek_back require len > 0.
+ * Treat the struct fields as read-only; use the functions to change the
+ * buffer.
  *
- * Complexity: push amortized O(1); reserve O(len); pop, peek, clear, len,
- * cap, init, and free O(1).
+ * Complexity: push and push_front amortized O(1); reserve O(len); pop,
+ * pop_back, peek, peek_back, clear, len, cap, init, and free O(1).
  */
 typedef struct ds_ring_buffer {
     /* Owned by the ring buffer; nullptr when cap == 0. */
@@ -53,11 +55,20 @@ void ds_ring_buffer_clear(ds_ring_buffer *rb);
 /* Adds value at the back; grows as needed. */
 ds_status ds_ring_buffer_push(ds_ring_buffer *rb, const void *value);
 
+/* Adds value at the front; grows as needed. */
+ds_status ds_ring_buffer_push_front(ds_ring_buffer *rb, const void *value);
+
 /* Copies the front element to out and removes it. */
 void *ds_ring_buffer_pop(ds_ring_buffer *rb, void *out);
 
 /* Copies the front element to out without removing it. */
 void *ds_ring_buffer_peek(const ds_ring_buffer *rb, void *out);
+
+/* Copies the back element to out and removes it. */
+void *ds_ring_buffer_pop_back(ds_ring_buffer *rb, void *out);
+
+/* Copies the back element to out without removing it. */
+void *ds_ring_buffer_peek_back(const ds_ring_buffer *rb, void *out);
 
 /*
  * Defines name (handle), name##_elem (element type), and static inline typed
@@ -91,6 +102,9 @@ void *ds_ring_buffer_peek(const ds_ring_buffer *rb, void *out);
     static inline ds_status name##_push(name *rb, name##_elem value) {                             \
         return ds_ring_buffer_push(&rb->base, &value);                                             \
     }                                                                                              \
+    static inline ds_status name##_push_front(name *rb, name##_elem value) {                       \
+        return ds_ring_buffer_push_front(&rb->base, &value);                                       \
+    }                                                                                              \
     static inline name##_elem name##_pop(name *rb) {                                               \
         name##_elem value;                                                                         \
         ds_ring_buffer_pop(&rb->base, &value);                                                     \
@@ -99,6 +113,16 @@ void *ds_ring_buffer_peek(const ds_ring_buffer *rb, void *out);
     static inline name##_elem name##_peek(const name *rb) {                                        \
         name##_elem value;                                                                         \
         ds_ring_buffer_peek(&rb->base, &value);                                                    \
+        return value;                                                                              \
+    }                                                                                              \
+    static inline name##_elem name##_pop_back(name *rb) {                                          \
+        name##_elem value;                                                                         \
+        ds_ring_buffer_pop_back(&rb->base, &value);                                                \
+        return value;                                                                              \
+    }                                                                                              \
+    static inline name##_elem name##_peek_back(const name *rb) {                                   \
+        name##_elem value;                                                                         \
+        ds_ring_buffer_peek_back(&rb->base, &value);                                               \
         return value;                                                                              \
     }                                                                                              \
     static_assert(                                                                                 \

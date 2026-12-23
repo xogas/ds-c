@@ -58,6 +58,56 @@ TEST(test_push_pop_and_peek) {
     int_ring_free(&ring);
 }
 
+TEST(test_double_ended) {
+    int_ring ring;
+    int_ring_init(&ring);
+
+    CHECK(int_ring_push(&ring, 1) == DS_OK);
+    CHECK(int_ring_push_front(&ring, 0) == DS_OK);
+    CHECK(int_ring_len(&ring) == 2);
+    CHECK(int_ring_peek(&ring) == 0);
+    CHECK(int_ring_peek_back(&ring) == 1);
+    CHECK(int_ring_pop_back(&ring) == 1);
+    CHECK(int_ring_peek(&ring) == 0);
+    CHECK(int_ring_push_front(&ring, -1) == DS_OK);
+    CHECK(int_ring_push(&ring, 2) == DS_OK);
+    CHECK(int_ring_pop(&ring) == -1);
+    CHECK(int_ring_pop(&ring) == 0);
+    CHECK(int_ring_pop_back(&ring) == 2);
+    CHECK(int_ring_len(&ring) == 0);
+    CHECK(ring.base.head == 0);
+
+    for (int v = 0; v < 6; v++) {
+        CHECK(int_ring_push(&ring, v) == DS_OK);
+    }
+    for (int v = 0; v < 4; v++) {
+        CHECK(int_ring_pop(&ring) == v);
+    }
+    CHECK(int_ring_push_front(&ring, 3) == DS_OK);
+    CHECK(int_ring_push(&ring, 6) == DS_OK);
+    CHECK(int_ring_peek(&ring) == 3);
+    CHECK(int_ring_peek_back(&ring) == 6);
+    CHECK(int_ring_pop_back(&ring) == 6);
+    CHECK(int_ring_pop(&ring) == 3);
+    CHECK(int_ring_pop(&ring) == 4);
+    CHECK(int_ring_pop(&ring) == 5);
+    CHECK(int_ring_len(&ring) == 0);
+
+    for (int v = 0; v < 8; v++) {
+        CHECK(int_ring_push(&ring, v) == DS_OK);
+    }
+    CHECK(int_ring_push_front(&ring, -1) == DS_OK);
+    CHECK(int_ring_len(&ring) == 9);
+    CHECK(int_ring_peek(&ring) == -1);
+    CHECK(int_ring_peek_back(&ring) == 7);
+    CHECK(int_ring_pop(&ring) == -1);
+    for (int v = 0; v < 8; v++) {
+        CHECK(int_ring_pop(&ring) == v);
+    }
+    CHECK(int_ring_len(&ring) == 0);
+    int_ring_free(&ring);
+}
+
 TEST(test_wrap_and_growth) {
     int_ring ring;
     int_ring_init(&ring);
@@ -185,6 +235,7 @@ TEST(test_direct_runtime_api) {
     ds_ring_buffer_init(&rb, sizeof(int));
     int first = 1;
     int second = 2;
+    int third = 3;
     int out = 0;
 
     CHECK(ds_ring_buffer_push(&rb, &first) == DS_OK);
@@ -201,6 +252,17 @@ TEST(test_direct_runtime_api) {
     CHECK(ds_ring_buffer_len(&rb) == 0);
     CHECK(ds_ring_buffer_reserve(&rb, 4) == DS_OK);
     CHECK(ds_ring_buffer_cap(&rb) == 8);
+
+    CHECK(ds_ring_buffer_push(&rb, &first) == DS_OK);
+    CHECK(ds_ring_buffer_push_front(&rb, &third) == DS_OK);
+    CHECK(ds_ring_buffer_peek(&rb, &out) == (void *)&out);
+    CHECK(out == 3);
+    CHECK(ds_ring_buffer_peek_back(&rb, &out) == (void *)&out);
+    CHECK(out == 1);
+    CHECK(ds_ring_buffer_pop_back(&rb, &out) == (void *)&out);
+    CHECK(out == 1);
+    CHECK(ds_ring_buffer_pop(&rb, &out) == (void *)&out);
+    CHECK(out == 3);
     ds_ring_buffer_free(&rb);
 }
 
@@ -209,6 +271,7 @@ int main(void) {
     printf("ring_buffer tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_push_pop_and_peek);
+    RUN_TEST(&ts, test_double_ended);
     RUN_TEST(&ts, test_wrap_and_growth);
     RUN_TEST(&ts, test_capacity_and_clear);
     RUN_TEST(&ts, test_overflow);

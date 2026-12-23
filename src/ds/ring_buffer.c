@@ -82,6 +82,14 @@ void ds_ring_buffer_clear(ds_ring_buffer *rb) {
     rb->len = 0;
 }
 
+static size_t ring_buffer_back_index(const ds_ring_buffer *rb) {
+    size_t index = rb->head + rb->len - 1;
+    if (index >= rb->cap) {
+        index -= rb->cap;
+    }
+    return index;
+}
+
 ds_status ds_ring_buffer_push(ds_ring_buffer *rb, const void *value) {
     assert(rb != nullptr);
     assert(value != nullptr);
@@ -101,6 +109,27 @@ ds_status ds_ring_buffer_push(ds_ring_buffer *rb, const void *value) {
         tail -= rb->cap;
     }
     memcpy((char *)rb->data + tail * rb->elem_size, value, rb->elem_size);
+    rb->len = new_len;
+    return DS_OK;
+}
+
+ds_status ds_ring_buffer_push_front(ds_ring_buffer *rb, const void *value) {
+    assert(rb != nullptr);
+    assert(value != nullptr);
+
+    size_t new_len = 0;
+    if (ckd_add(&new_len, rb->len, 1)) {
+        return DS_ERR_OVERFLOW;
+    }
+
+    ds_status st = ds_ring_buffer_reserve(rb, new_len);
+    if (st != DS_OK) {
+        return st;
+    }
+
+    size_t front = rb->head == 0 ? rb->cap - 1 : rb->head - 1;
+    memcpy((char *)rb->data + front * rb->elem_size, value, rb->elem_size);
+    rb->head = front;
     rb->len = new_len;
     return DS_OK;
 }
@@ -129,5 +158,29 @@ void *ds_ring_buffer_peek(const ds_ring_buffer *rb, void *out) {
     assert(rb->len > 0);
 
     memcpy(out, (const char *)rb->data + rb->head * rb->elem_size, rb->elem_size);
+    return out;
+}
+
+void *ds_ring_buffer_pop_back(ds_ring_buffer *rb, void *out) {
+    assert(rb != nullptr);
+    assert(out != nullptr);
+    assert(rb->len > 0);
+
+    size_t back = ring_buffer_back_index(rb);
+    memcpy(out, (char *)rb->data + back * rb->elem_size, rb->elem_size);
+    rb->len--;
+    if (rb->len == 0) {
+        rb->head = 0;
+    }
+    return out;
+}
+
+void *ds_ring_buffer_peek_back(const ds_ring_buffer *rb, void *out) {
+    assert(rb != nullptr);
+    assert(out != nullptr);
+    assert(rb->len > 0);
+
+    size_t back = ring_buffer_back_index(rb);
+    memcpy(out, (const char *)rb->data + back * rb->elem_size, rb->elem_size);
     return out;
 }
