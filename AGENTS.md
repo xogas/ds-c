@@ -3,20 +3,20 @@
 ## Scope
 
 - `SPEC.md` defines the layer boundaries, admission criteria, and build shape. Additions are open-ended within those rules; it is not a closed module list.
-- datastruct is the storage layer and must not depend on algorithms. algorithms may depend on datastruct.
-- Public headers live in include/datastruct/ and include/algorithms/; implementations mirror them in src/. The build produces one static library, build/libdsa.a.
+- ds is the storage layer and must not depend on algorithms. algorithms may depend on ds.
+- Public headers live in include/ds/ and include/algorithms/; implementations mirror them in src/. The build produces one static library, build/libdsa.a.
 - Examples are standalone programs under examples/; make examples builds and runs them.
 
 ## Project Conventions
 
-- Datastruct public symbols and macros use the `ds_` / `DS_` prefixes; algorithm public symbols and macros use the `dsa_` / `DSA_` prefixes. Shared types such as `ds_status` keep their datastruct names. Internal helpers remain static and unexported.
-- Include public headers with their layer path, for example `#include "datastruct/vector.h"`.
+- ds public symbols and macros use the `ds_` / `DS_` prefixes; algorithm public symbols and macros use the `dsa_` / `DSA_` prefixes. Shared types such as `ds_status` keep their ds names. Internal helpers remain static and unexported.
+- Include public headers with their layer path, for example `#include "ds/vector.h"`.
 - Public APIs report recoverable failures with `ds_status`; place output parameters last. A failed operation leaves the object unchanged.
 - Library code uses `malloc`, `realloc`, and `free` directly. Do not introduce an allocator abstraction or allocation-failure test hooks.
 
 ## Tests
 
-- Place data-structure tests in `tests/datastruct/test_<container>.c` and algorithm tests in `tests/algorithms/test_<name>.c`.
+- Place data-structure tests in `tests/ds/test_<container>.c` and algorithm tests in `tests/algorithms/test_<name>.c`.
 - Use the existing `tests/test_common.h` harness (`TEST`, `CHECK`, `RUN_TEST`, `TEST_SUMMARY`).
 - Required checks for a completed change: `make test` and `make sanitize`.
 

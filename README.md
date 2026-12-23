@@ -16,8 +16,8 @@ make clean
 
 The library has two layers:
 
-- datastruct manages how data is stored and laid out;
-- algorithms contains algorithms and algorithm-specific structures that may depend on datastruct.
+- ds manages how data is stored and laid out;
+- algorithms contains algorithms and algorithm-specific structures that may depend on ds.
 
 ## License
 

@@ -2,7 +2,7 @@
 
 ## Architecture
 
-- The library has two layers. datastruct manages storage, layout, and invariants; algorithms contains algorithms and algorithm-specific structures that may consume datastruct. Only the forward dependency is allowed.
+- The library has two layers. ds manages storage, layout, and invariants; algorithms contains algorithms and algorithm-specific structures that may consume ds. Only the forward dependency is allowed.
 - Public headers live in `include/`; implementations live in `src/`; both layers build into build/libdsa.a.
 - Resources referenced by elements remain caller-owned.
 - Storage uses malloc, realloc, and free directly. Failures return ds_status and leave the object unchanged. There is no allocator abstraction.

@@ -6,16 +6,16 @@ dsa-c is a long-lived personal C23 library of storage data structures and algori
 
 ## Layers
 
-- datastruct is the storage layer: structures that decide how data is stored, laid out, and kept invariant.
+- ds is the storage layer: structures that decide how data is stored, laid out, and kept invariant.
 - algorithms is the upper layer: algorithms and algorithm-specific structures that operate on stored data.
-- Public headers live in `include/datastruct/` and `include/algorithms/`; implementations mirror them in `src/`.
+- Public headers live in `include/ds/` and `include/algorithms/`; implementations mirror them in `src/`.
 - One static library, build/libdsa.a, contains both layers.
-- Datastruct public symbols and macros use the `ds_` and `DS_` prefixes. Algorithm public symbols and macros use the `dsa_` and `DSA_` prefixes.
-- The dependency direction is one-way: algorithms -> datastruct. Datastruct code must not include algorithm headers.
+- ds public symbols and macros use the `ds_` and `DS_` prefixes. Algorithm public symbols and macros use the `dsa_` and `DSA_` prefixes.
+- The dependency direction is one-way: algorithms -> ds. ds code must not include algorithm headers.
 
 ## Admission Criteria
 
-Data structures in the datastruct layer must meet all:
+Data structures in the ds layer must meet all:
 
 1. Teach a low-level technique not yet covered by the layer, such as pointer manipulation, memory alignment, state machines, balancing rotations, probing, or tombstones.
 2. Have direct reference or reuse value.
@@ -27,7 +27,7 @@ The library is open-ended: there is no closed module list and no fixed completio
 
 ## Layout and Build
 
-- Tests live under `tests/datastruct/` and `tests/algorithms/`.
+- Tests live under `tests/ds/` and `tests/algorithms/`.
 - Examples live under `examples/` and cover both layers.
 - Example sources are standalone programs with main(); make examples builds and runs them.
 - Supported targets: `make lib`, `make test`, `make sanitize`, `make examples`, `make clean`.
