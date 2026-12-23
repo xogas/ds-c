@@ -1,13 +1,13 @@
-#ifndef DS_C_RBTREE_H
-#define DS_C_RBTREE_H
+#ifndef DS_C_RED_BLACK_TREE_H
+#define DS_C_RED_BLACK_TREE_H
 
 #include <stddef.h>
 
 #include "status.h"
 
-typedef int (*ds_rbtree_compare_fn)(const void *lhs, const void *rhs, void *ctx);
+typedef int (*ds_red_black_tree_compare_fn)(const void *lhs, const void *rhs, void *ctx);
 
-struct ds_rbtree_node;
+struct ds_red_black_tree_node;
 
 /*
  * Runtime byte-oriented ordered map implemented as a red-black tree.
@@ -41,37 +41,43 @@ struct ds_rbtree_node;
  * insert, find, and erase are O(log len) worst case; clear and free are
  * O(len). The tree is not thread-safe.
  */
-typedef struct ds_rbtree {
+typedef struct ds_red_black_tree {
     /* Owned root node; nullptr when empty. */
-    struct ds_rbtree_node *root;
+    struct ds_red_black_tree_node *root;
     size_t len;
     size_t key_size;
     size_t value_size;
     size_t value_offset;
     size_t node_bytes;
-    ds_rbtree_compare_fn compare;
+    ds_red_black_tree_compare_fn compare;
     void *ctx;
-} ds_rbtree;
+} ds_red_black_tree;
 
 /* Init for key_size > 0, value_size >= 0, and a non-null compare callback. */
-void ds_rbtree_init(
-    ds_rbtree *tree, size_t key_size, size_t value_size, ds_rbtree_compare_fn compare, void *ctx
+void ds_red_black_tree_init(
+    ds_red_black_tree *tree,
+    size_t key_size,
+    size_t value_size,
+    ds_red_black_tree_compare_fn compare,
+    void *ctx
 );
 
 /* Frees all nodes and zeroes tree; idempotent. */
-void ds_rbtree_free(ds_rbtree *tree);
+void ds_red_black_tree_free(ds_red_black_tree *tree);
 
 /* Frees all nodes, retaining key_size, value_size, compare, and ctx. */
-void ds_rbtree_clear(ds_rbtree *tree);
+void ds_red_black_tree_clear(ds_red_black_tree *tree);
 
-size_t ds_rbtree_len(const ds_rbtree *tree);
+size_t ds_red_black_tree_len(const ds_red_black_tree *tree);
 
-bool ds_rbtree_is_empty(const ds_rbtree *tree);
+bool ds_red_black_tree_is_empty(const ds_red_black_tree *tree);
 
-ds_status ds_rbtree_insert(ds_rbtree *tree, const void *key, const void *value, bool *inserted);
+ds_status ds_red_black_tree_insert(
+    ds_red_black_tree *tree, const void *key, const void *value, bool *inserted
+);
 
-bool ds_rbtree_find(const ds_rbtree *tree, const void *key, void *out_value);
+bool ds_red_black_tree_find(const ds_red_black_tree *tree, const void *key, void *out_value);
 
-bool ds_rbtree_erase(ds_rbtree *tree, const void *key);
+bool ds_red_black_tree_erase(ds_red_black_tree *tree, const void *key);
 
-#endif /* DS_C_RBTREE_H */
+#endif /* DS_C_RED_BLACK_TREE_H */

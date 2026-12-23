@@ -3,11 +3,11 @@
 
 #include <stddef.h>
 
-#include "ds/ilist.h"
+#include "ds/intrusive_list.h"
 #include "status.h"
 
 /*
- * Type-erased non-intrusive doubly linked list implemented over ds_ilist.
+ * Type-erased non-intrusive doubly linked list implemented over ds_intrusive_list.
  * Caller owns *list; list owns every node and copies elements bytewise.
  * Elements are never cleaned up.
  *
@@ -28,7 +28,7 @@
  * peek_front, and peek_back are O(1); clear and free are O(len).
  */
 typedef struct ds_list {
-    ds_ilist base;
+    ds_intrusive_list base;
     size_t elem_size;
     size_t node_bytes;
 } ds_list;

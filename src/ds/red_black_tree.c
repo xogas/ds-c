@@ -4,40 +4,44 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds/rbtree.h"
+#include "ds/red_black_tree.h"
 #include "internal.h"
 #include "status.h"
 
-struct ds_rbtree_node {
-    struct ds_rbtree_node *left;
-    struct ds_rbtree_node *right;
-    struct ds_rbtree_node *parent;
+struct ds_red_black_tree_node {
+    struct ds_red_black_tree_node *left;
+    struct ds_red_black_tree_node *right;
+    struct ds_red_black_tree_node *parent;
     bool red;
     max_align_t alignment;
 };
 
 static_assert(
-    sizeof(struct ds_rbtree_node) % alignof(max_align_t) == 0,
+    sizeof(struct ds_red_black_tree_node) % alignof(max_align_t) == 0,
     "red-black tree node key must be max_align_t aligned"
 );
 
-static unsigned char *rbtree_node_key(struct ds_rbtree_node *node) {
+static unsigned char *red_black_tree_node_key(struct ds_red_black_tree_node *node) {
     return (unsigned char *)node + sizeof(*node);
 }
 
-static const unsigned char *rbtree_node_ckey(const struct ds_rbtree_node *node) {
+static const unsigned char *red_black_tree_node_ckey(const struct ds_red_black_tree_node *node) {
     return (const unsigned char *)node + sizeof(*node);
 }
 
-static void *rbtree_node_value(const ds_rbtree *tree, struct ds_rbtree_node *node) {
+static void *red_black_tree_node_value(
+    const ds_red_black_tree *tree, struct ds_red_black_tree_node *node
+) {
     return (unsigned char *)node + tree->value_offset;
 }
 
-static const void *rbtree_node_cvalue(const ds_rbtree *tree, const struct ds_rbtree_node *node) {
+static const void *red_black_tree_node_cvalue(
+    const ds_red_black_tree *tree, const struct ds_red_black_tree_node *node
+) {
     return (const unsigned char *)node + tree->value_offset;
 }
 
-static bool rbtree_layout(
+static bool red_black_tree_layout(
     size_t key_size, size_t value_size, size_t *value_offset, size_t *node_bytes
 ) {
     size_t rounded_key_size = 0;
@@ -46,7 +50,7 @@ static bool rbtree_layout(
     }
 
     size_t value_start = 0;
-    if (ckd_add(&value_start, sizeof(struct ds_rbtree_node), rounded_key_size)) {
+    if (ckd_add(&value_start, sizeof(struct ds_red_black_tree_node), rounded_key_size)) {
         return false;
     }
     size_t total = 0;
@@ -59,13 +63,13 @@ static bool rbtree_layout(
     return true;
 }
 
-static ds_status rbtree_new_node(
-    ds_rbtree *tree, const void *key, const void *value, struct ds_rbtree_node **out
+static ds_status red_black_tree_new_node(
+    ds_red_black_tree *tree, const void *key, const void *value, struct ds_red_black_tree_node **out
 ) {
     if (tree->node_bytes == 0) {
         return DS_ERR_OVERFLOW;
     }
-    struct ds_rbtree_node *node = malloc(tree->node_bytes);
+    struct ds_red_black_tree_node *node = malloc(tree->node_bytes);
     if (node == nullptr) {
         return DS_ERR_NOMEM;
     }
@@ -73,24 +77,26 @@ static ds_status rbtree_new_node(
     node->right = nullptr;
     node->parent = nullptr;
     node->red = true;
-    memcpy(rbtree_node_key(node), key, tree->key_size);
+    memcpy(red_black_tree_node_key(node), key, tree->key_size);
     if (tree->value_size > 0) {
-        memcpy(rbtree_node_value(tree, node), value, tree->value_size);
+        memcpy(red_black_tree_node_value(tree, node), value, tree->value_size);
     }
     *out = node;
     return DS_OK;
 }
 
-static bool rbtree_is_red(const struct ds_rbtree_node *node) {
+static bool red_black_tree_is_red(const struct ds_red_black_tree_node *node) {
     return node != nullptr && node->red;
 }
 
-static void rbtree_rotate_left(ds_rbtree *tree, struct ds_rbtree_node *node) {
+static void red_black_tree_rotate_left(
+    ds_red_black_tree *tree, struct ds_red_black_tree_node *node
+) {
     assert(tree != nullptr);
     assert(node != nullptr);
     assert(node->right != nullptr);
 
-    struct ds_rbtree_node *right = node->right;
+    struct ds_red_black_tree_node *right = node->right;
     node->right = right->left;
     if (right->left != nullptr) {
         right->left->parent = node;
@@ -107,12 +113,14 @@ static void rbtree_rotate_left(ds_rbtree *tree, struct ds_rbtree_node *node) {
     node->parent = right;
 }
 
-static void rbtree_rotate_right(ds_rbtree *tree, struct ds_rbtree_node *node) {
+static void red_black_tree_rotate_right(
+    ds_red_black_tree *tree, struct ds_red_black_tree_node *node
+) {
     assert(tree != nullptr);
     assert(node != nullptr);
     assert(node->left != nullptr);
 
-    struct ds_rbtree_node *left = node->left;
+    struct ds_red_black_tree_node *left = node->left;
     node->left = left->right;
     if (left->right != nullptr) {
         left->right->parent = node;
@@ -129,15 +137,17 @@ static void rbtree_rotate_right(ds_rbtree *tree, struct ds_rbtree_node *node) {
     node->parent = left;
 }
 
-static void rbtree_insert_fixup(ds_rbtree *tree, struct ds_rbtree_node *node) {
+static void red_black_tree_insert_fixup(
+    ds_red_black_tree *tree, struct ds_red_black_tree_node *node
+) {
     while (node->parent != nullptr && node->parent->red) {
-        struct ds_rbtree_node *parent = node->parent;
-        struct ds_rbtree_node *grandparent = parent->parent;
+        struct ds_red_black_tree_node *parent = node->parent;
+        struct ds_red_black_tree_node *grandparent = parent->parent;
         assert(grandparent != nullptr);
 
         if (parent == grandparent->left) {
-            struct ds_rbtree_node *uncle = grandparent->right;
-            if (rbtree_is_red(uncle)) {
+            struct ds_red_black_tree_node *uncle = grandparent->right;
+            if (red_black_tree_is_red(uncle)) {
                 parent->red = false;
                 uncle->red = false;
                 grandparent->red = true;
@@ -145,16 +155,16 @@ static void rbtree_insert_fixup(ds_rbtree *tree, struct ds_rbtree_node *node) {
             } else {
                 if (node == parent->right) {
                     node = parent;
-                    rbtree_rotate_left(tree, node);
+                    red_black_tree_rotate_left(tree, node);
                     parent = node->parent;
                 }
                 parent->red = false;
                 grandparent->red = true;
-                rbtree_rotate_right(tree, grandparent);
+                red_black_tree_rotate_right(tree, grandparent);
             }
         } else {
-            struct ds_rbtree_node *uncle = grandparent->left;
-            if (rbtree_is_red(uncle)) {
+            struct ds_red_black_tree_node *uncle = grandparent->left;
+            if (red_black_tree_is_red(uncle)) {
                 parent->red = false;
                 uncle->red = false;
                 grandparent->red = true;
@@ -162,12 +172,12 @@ static void rbtree_insert_fixup(ds_rbtree *tree, struct ds_rbtree_node *node) {
             } else {
                 if (node == parent->left) {
                     node = parent;
-                    rbtree_rotate_right(tree, node);
+                    red_black_tree_rotate_right(tree, node);
                     parent = node->parent;
                 }
                 parent->red = false;
                 grandparent->red = true;
-                rbtree_rotate_left(tree, grandparent);
+                red_black_tree_rotate_left(tree, grandparent);
             }
         }
     }
@@ -176,14 +186,16 @@ static void rbtree_insert_fixup(ds_rbtree *tree, struct ds_rbtree_node *node) {
     }
 }
 
-static void rbtree_delete_fixup(
-    ds_rbtree *tree, struct ds_rbtree_node *node, struct ds_rbtree_node *parent
+static void red_black_tree_delete_fixup(
+    ds_red_black_tree *tree,
+    struct ds_red_black_tree_node *node,
+    struct ds_red_black_tree_node *parent
 ) {
-    while (node != tree->root && !rbtree_is_red(node)) {
+    while (node != tree->root && !red_black_tree_is_red(node)) {
         assert(parent != nullptr);
 
         if (node == parent->left) {
-            struct ds_rbtree_node *sibling = parent->right;
+            struct ds_red_black_tree_node *sibling = parent->right;
             if (sibling == nullptr) {
                 node = parent;
                 parent = node->parent;
@@ -192,20 +204,20 @@ static void rbtree_delete_fixup(
             if (sibling->red) {
                 sibling->red = false;
                 parent->red = true;
-                rbtree_rotate_left(tree, parent);
+                red_black_tree_rotate_left(tree, parent);
                 sibling = parent->right;
             }
-            if (!rbtree_is_red(sibling->left) && !rbtree_is_red(sibling->right)) {
+            if (!red_black_tree_is_red(sibling->left) && !red_black_tree_is_red(sibling->right)) {
                 sibling->red = true;
                 node = parent;
                 parent = node->parent;
             } else {
-                if (!rbtree_is_red(sibling->right)) {
+                if (!red_black_tree_is_red(sibling->right)) {
                     if (sibling->left != nullptr) {
                         sibling->left->red = false;
                     }
                     sibling->red = true;
-                    rbtree_rotate_right(tree, sibling);
+                    red_black_tree_rotate_right(tree, sibling);
                     sibling = parent->right;
                 }
                 sibling->red = parent->red;
@@ -213,11 +225,11 @@ static void rbtree_delete_fixup(
                 if (sibling->right != nullptr) {
                     sibling->right->red = false;
                 }
-                rbtree_rotate_left(tree, parent);
+                red_black_tree_rotate_left(tree, parent);
                 node = tree->root;
             }
         } else {
-            struct ds_rbtree_node *sibling = parent->left;
+            struct ds_red_black_tree_node *sibling = parent->left;
             if (sibling == nullptr) {
                 node = parent;
                 parent = node->parent;
@@ -226,20 +238,20 @@ static void rbtree_delete_fixup(
             if (sibling->red) {
                 sibling->red = false;
                 parent->red = true;
-                rbtree_rotate_right(tree, parent);
+                red_black_tree_rotate_right(tree, parent);
                 sibling = parent->left;
             }
-            if (!rbtree_is_red(sibling->left) && !rbtree_is_red(sibling->right)) {
+            if (!red_black_tree_is_red(sibling->left) && !red_black_tree_is_red(sibling->right)) {
                 sibling->red = true;
                 node = parent;
                 parent = node->parent;
             } else {
-                if (!rbtree_is_red(sibling->left)) {
+                if (!red_black_tree_is_red(sibling->left)) {
                     if (sibling->right != nullptr) {
                         sibling->right->red = false;
                     }
                     sibling->red = true;
-                    rbtree_rotate_left(tree, sibling);
+                    red_black_tree_rotate_left(tree, sibling);
                     sibling = parent->left;
                 }
                 sibling->red = parent->red;
@@ -247,7 +259,7 @@ static void rbtree_delete_fixup(
                 if (sibling->left != nullptr) {
                     sibling->left->red = false;
                 }
-                rbtree_rotate_right(tree, parent);
+                red_black_tree_rotate_right(tree, parent);
                 node = tree->root;
             }
         }
@@ -257,7 +269,7 @@ static void rbtree_delete_fixup(
     }
 }
 
-static struct ds_rbtree_node *rbtree_minimum(struct ds_rbtree_node *node) {
+static struct ds_red_black_tree_node *red_black_tree_minimum(struct ds_red_black_tree_node *node) {
     assert(node != nullptr);
     while (node->left != nullptr) {
         node = node->left;
@@ -265,10 +277,12 @@ static struct ds_rbtree_node *rbtree_minimum(struct ds_rbtree_node *node) {
     return node;
 }
 
-static struct ds_rbtree_node *rbtree_find_node(const ds_rbtree *tree, const void *key) {
-    struct ds_rbtree_node *node = tree->root;
+static struct ds_red_black_tree_node *red_black_tree_find_node(
+    const ds_red_black_tree *tree, const void *key
+) {
+    struct ds_red_black_tree_node *node = tree->root;
     while (node != nullptr) {
-        int order = tree->compare(key, rbtree_node_ckey(node), tree->ctx);
+        int order = tree->compare(key, red_black_tree_node_ckey(node), tree->ctx);
         if (order == 0) {
             return node;
         }
@@ -277,8 +291,8 @@ static struct ds_rbtree_node *rbtree_find_node(const ds_rbtree *tree, const void
     return nullptr;
 }
 
-static void rbtree_free_all(ds_rbtree *tree) {
-    struct ds_rbtree_node *node = tree->root;
+static void red_black_tree_free_all(ds_red_black_tree *tree) {
+    struct ds_red_black_tree_node *node = tree->root;
     while (node != nullptr) {
         if (node->left != nullptr) {
             node = node->left;
@@ -289,7 +303,7 @@ static void rbtree_free_all(ds_rbtree *tree) {
             continue;
         }
 
-        struct ds_rbtree_node *parent = node->parent;
+        struct ds_red_black_tree_node *parent = node->parent;
         if (parent != nullptr) {
             if (parent->left == node) {
                 parent->left = nullptr;
@@ -304,8 +318,12 @@ static void rbtree_free_all(ds_rbtree *tree) {
     tree->root = nullptr;
 }
 
-void ds_rbtree_init(
-    ds_rbtree *tree, size_t key_size, size_t value_size, ds_rbtree_compare_fn compare, void *ctx
+void ds_red_black_tree_init(
+    ds_red_black_tree *tree,
+    size_t key_size,
+    size_t value_size,
+    ds_red_black_tree_compare_fn compare,
+    void *ctx
 ) {
     assert(tree != nullptr);
     assert(key_size > 0);
@@ -313,7 +331,7 @@ void ds_rbtree_init(
 
     size_t value_offset = 0;
     size_t node_bytes = 0;
-    if (!rbtree_layout(key_size, value_size, &value_offset, &node_bytes)) {
+    if (!red_black_tree_layout(key_size, value_size, &value_offset, &node_bytes)) {
         value_offset = 0;
         node_bytes = 0;
     }
@@ -328,29 +346,31 @@ void ds_rbtree_init(
     tree->ctx = ctx;
 }
 
-void ds_rbtree_free(ds_rbtree *tree) {
+void ds_red_black_tree_free(ds_red_black_tree *tree) {
     assert(tree != nullptr);
-    ds_rbtree_clear(tree);
-    *tree = (ds_rbtree){0};
+    ds_red_black_tree_clear(tree);
+    *tree = (ds_red_black_tree){0};
 }
 
-void ds_rbtree_clear(ds_rbtree *tree) {
+void ds_red_black_tree_clear(ds_red_black_tree *tree) {
     assert(tree != nullptr);
-    rbtree_free_all(tree);
+    red_black_tree_free_all(tree);
     tree->len = 0;
 }
 
-size_t ds_rbtree_len(const ds_rbtree *tree) {
+size_t ds_red_black_tree_len(const ds_red_black_tree *tree) {
     assert(tree != nullptr);
     return tree->len;
 }
 
-bool ds_rbtree_is_empty(const ds_rbtree *tree) {
+bool ds_red_black_tree_is_empty(const ds_red_black_tree *tree) {
     assert(tree != nullptr);
     return tree->len == 0;
 }
 
-ds_status ds_rbtree_insert(ds_rbtree *tree, const void *key, const void *value, bool *inserted) {
+ds_status ds_red_black_tree_insert(
+    ds_red_black_tree *tree, const void *key, const void *value, bool *inserted
+) {
     assert(tree != nullptr);
     assert(key != nullptr);
     assert(value != nullptr || tree->value_size == 0);
@@ -358,15 +378,15 @@ ds_status ds_rbtree_insert(ds_rbtree *tree, const void *key, const void *value, 
         return DS_ERR_OVERFLOW;
     }
 
-    struct ds_rbtree_node *current = tree->root;
-    struct ds_rbtree_node *parent = nullptr;
+    struct ds_red_black_tree_node *current = tree->root;
+    struct ds_red_black_tree_node *parent = nullptr;
     int order = 0;
     while (current != nullptr) {
         parent = current;
-        order = tree->compare(key, rbtree_node_ckey(current), tree->ctx);
+        order = tree->compare(key, red_black_tree_node_ckey(current), tree->ctx);
         if (order == 0) {
             if (tree->value_size > 0) {
-                memcpy(rbtree_node_value(tree, current), value, tree->value_size);
+                memcpy(red_black_tree_node_value(tree, current), value, tree->value_size);
             }
             if (inserted != nullptr) {
                 *inserted = false;
@@ -380,8 +400,8 @@ ds_status ds_rbtree_insert(ds_rbtree *tree, const void *key, const void *value, 
     if (ckd_add(&new_len, tree->len, 1)) {
         return DS_ERR_OVERFLOW;
     }
-    struct ds_rbtree_node *node = nullptr;
-    ds_status st = rbtree_new_node(tree, key, value, &node);
+    struct ds_red_black_tree_node *node = nullptr;
+    ds_status st = red_black_tree_new_node(tree, key, value, &node);
     if (st != DS_OK) {
         return st;
     }
@@ -394,50 +414,52 @@ ds_status ds_rbtree_insert(ds_rbtree *tree, const void *key, const void *value, 
         parent->right = node;
     }
     tree->len = new_len;
-    rbtree_insert_fixup(tree, node);
+    red_black_tree_insert_fixup(tree, node);
     if (inserted != nullptr) {
         *inserted = true;
     }
     return DS_OK;
 }
 
-bool ds_rbtree_find(const ds_rbtree *tree, const void *key, void *out_value) {
+bool ds_red_black_tree_find(const ds_red_black_tree *tree, const void *key, void *out_value) {
     assert(tree != nullptr);
     assert(key != nullptr);
     assert(out_value != nullptr || tree->value_size == 0);
 
-    struct ds_rbtree_node *node = rbtree_find_node(tree, key);
+    struct ds_red_black_tree_node *node = red_black_tree_find_node(tree, key);
     if (node == nullptr) {
         return false;
     }
     if (tree->value_size > 0) {
-        memcpy(out_value, rbtree_node_cvalue(tree, node), tree->value_size);
+        memcpy(out_value, red_black_tree_node_cvalue(tree, node), tree->value_size);
     }
     return true;
 }
 
-bool ds_rbtree_erase(ds_rbtree *tree, const void *key) {
+bool ds_red_black_tree_erase(ds_red_black_tree *tree, const void *key) {
     assert(tree != nullptr);
     assert(key != nullptr);
 
-    struct ds_rbtree_node *node = rbtree_find_node(tree, key);
+    struct ds_red_black_tree_node *node = red_black_tree_find_node(tree, key);
     if (node == nullptr) {
         return false;
     }
 
     if (node->left != nullptr && node->right != nullptr) {
-        struct ds_rbtree_node *successor = rbtree_minimum(node->right);
-        memcpy(rbtree_node_key(node), rbtree_node_ckey(successor), tree->key_size);
+        struct ds_red_black_tree_node *successor = red_black_tree_minimum(node->right);
+        memcpy(red_black_tree_node_key(node), red_black_tree_node_ckey(successor), tree->key_size);
         if (tree->value_size > 0) {
             memcpy(
-                rbtree_node_value(tree, node), rbtree_node_cvalue(tree, successor), tree->value_size
+                red_black_tree_node_value(tree, node),
+                red_black_tree_node_cvalue(tree, successor),
+                tree->value_size
             );
         }
         node = successor;
     }
 
-    struct ds_rbtree_node *child = node->left != nullptr ? node->left : node->right;
-    struct ds_rbtree_node *child_parent = node->parent;
+    struct ds_red_black_tree_node *child = node->left != nullptr ? node->left : node->right;
+    struct ds_red_black_tree_node *child_parent = node->parent;
     if (child != nullptr) {
         child->parent = child_parent;
     }
@@ -451,7 +473,7 @@ bool ds_rbtree_erase(ds_rbtree *tree, const void *key) {
 
     bool removed_red = node->red;
     if (!removed_red) {
-        rbtree_delete_fixup(tree, child, child_parent);
+        red_black_tree_delete_fixup(tree, child, child_parent);
     }
     free(node);
     tree->len--;
