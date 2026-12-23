@@ -3,7 +3,7 @@
 #include <stdio.h>
 
 #include "ds/ring_buffer.h"
-#include "ds/status.h"
+#include "status.h"
 #include "test_common.h"
 
 struct pair {

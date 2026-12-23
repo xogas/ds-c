@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "ds/status.h"
+#include "status.h"
 
 /*
  * Dynamic bitset backed by 64-bit words. Caller owns *bs; bs owns its word

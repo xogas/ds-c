@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-#include "ds/status.h"
+#include "status.h"
 
 typedef int (*ds_rbtree_compare_fn)(const void *lhs, const void *rhs, void *ctx);
 

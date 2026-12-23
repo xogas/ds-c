@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-#include "ds/status.h"
+#include "status.h"
 
 /*
  * Type-erased growable FIFO ring buffer. Caller owns *rb; rb owns its backing

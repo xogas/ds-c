@@ -1,8 +1,8 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#include "ds/status.h"
 #include "ds/trie.h"
+#include "status.h"
 
 static void print_item(const char *label, bool present, int value) {
     if (present) {

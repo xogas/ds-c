@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-#include "ds/status.h"
+#include "status.h"
 
 /*
  * Type-erased dynamic array. Caller owns *v; v owns its backing storage.

@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "ds/hash_map.h"
-#include "ds/status.h"
+#include "status.h"
 
 static size_t int_hash(const void *key, void *ctx) {
     (void)ctx;

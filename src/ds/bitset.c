@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "ds/bitset.h"
-#include "ds/status.h"
+#include "status.h"
 
 static bool bitset_word_count(size_t bit_count, size_t *out) {
     size_t rounded = 0;

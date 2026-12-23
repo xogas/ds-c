@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-#include "ds/status.h"
+#include "status.h"
 
 typedef size_t (*ds_hash_map_hash_fn)(const void *key, void *ctx);
 typedef bool (*ds_hash_map_equal_fn)(const void *lhs, const void *rhs, void *ctx);

@@ -4,14 +4,14 @@
 
 - `SPEC.md` defines the layer boundaries, admission criteria, and build shape. Additions are open-ended within those rules; it is not a closed module list.
 - ds is the concrete storage layer and must not depend on adt. adt may depend on ds.
-- Public headers live in include/ds/ and include/adt/; implementations mirror them in src/. The build produces one static library, build/libds.a.
-- Examples are standalone programs under examples/; make examples builds and runs them.
+- Public headers live in `include/ds/` and `include/adt/`; implementations mirror them in `src/`. Shared public headers used by both layers live directly under `include/` and are included by bare name, for example `status.h`. The build produces one static library, `build/libds.a`.
+- Examples are standalone programs under `examples/`; make examples builds and runs them.
 
 ## Project Conventions
 
 - All data-structure public symbols and macros use the `ds_` / `DS_` prefixes. Shared types such as `ds_status` keep their `ds_` names. Internal helpers remain static and unexported.
-- Include public headers with their layer path, for example `#include "ds/vector.h"`.
-- Public APIs report recoverable failures with `ds_status`; place output parameters last. A failed operation leaves the object unchanged.
+- Include layer public headers with their layer path, for example `#include "ds/vector.h"`. Include shared public headers by bare name, for example `#include "status.h"`.
+- Public APIs report recoverable resource failures with `ds_status`; expected logical outcomes such as empty, found, or inserted use `bool` or output flags. Place output parameters last. A failed operation leaves the object unchanged.
 - Library code uses `malloc`, `realloc`, and `free` directly. Do not introduce an allocator abstraction or allocation-failure test hooks.
 
 ## Tests

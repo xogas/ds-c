@@ -2,7 +2,7 @@
 #include <stdio.h>
 
 #include "ds/bitset.h"
-#include "ds/status.h"
+#include "status.h"
 
 int main(void) {
     ds_bitset bits;

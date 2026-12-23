@@ -1,8 +1,8 @@
 #include <stddef.h>
 #include <stdio.h>
 
-#include "ds/status.h"
 #include "ds/vector.h"
+#include "status.h"
 
 DS_VECTOR_DEFINE(int_vec, int);
 

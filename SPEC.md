@@ -10,6 +10,7 @@ ds-c is a long-lived personal C23 library of data structures. It is not producti
 - adt is the abstract layer: abstract data structures that define access disciplines over concrete storage.
 - Operations intrinsic to a data structure, such as insert, find, erase, push, and pop, live with that data structure.
 - Public headers live in `include/ds/` and `include/adt/`; implementations mirror them in `src/`.
+- Shared public headers used by both layers live directly under `include/` and are included by bare name, for example `#include "status.h"`.
 - One static library, build/libds.a, contains both layers.
 - Public symbols and macros in both layers use the `ds_` and `DS_` prefixes.
 - The dependency direction is one-way: adt -> ds. ds code must not include adt headers.

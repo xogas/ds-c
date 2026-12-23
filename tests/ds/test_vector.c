@@ -2,8 +2,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include "ds/status.h"
 #include "ds/vector.h"
+#include "status.h"
 #include "test_common.h"
 
 struct pair {

@@ -4,8 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds/status.h"
 #include "ds/trie.h"
+#include "status.h"
 
 enum {
     TRIE_ALPHABET = 256,

@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "ds/rbtree.h"
-#include "ds/status.h"
+#include "status.h"
 #include "test_common.h"
 
 static int int_compare(const void *lhs, const void *rhs, void *ctx) {

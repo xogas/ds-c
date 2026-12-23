@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "ds/hash_map.h"
-#include "ds/status.h"
+#include "status.h"
 #include "test_common.h"
 
 typedef struct hash_ctx {

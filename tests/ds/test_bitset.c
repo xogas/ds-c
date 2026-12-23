@@ -3,7 +3,7 @@
 #include <stdio.h>
 
 #include "ds/bitset.h"
-#include "ds/status.h"
+#include "status.h"
 #include "test_common.h"
 
 TEST(test_init_and_empty) {

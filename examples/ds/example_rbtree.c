@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "ds/rbtree.h"
-#include "ds/status.h"
+#include "status.h"
 
 static int int_compare(const void *lhs, const void *rhs, void *ctx) {
     (void)ctx;

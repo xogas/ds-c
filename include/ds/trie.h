@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-#include "ds/status.h"
+#include "status.h"
 
 struct ds_trie_node;
 

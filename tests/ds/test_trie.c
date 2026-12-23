@@ -2,8 +2,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "ds/status.h"
 #include "ds/trie.h"
+#include "status.h"
 #include "test_common.h"
 
 static bool key_has_value(const ds_trie *trie, const char *key, int expected) {

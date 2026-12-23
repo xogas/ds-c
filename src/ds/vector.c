@@ -3,9 +3,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "internal.h"
-#include "ds/status.h"
 #include "ds/vector.h"
+#include "internal.h"
+#include "status.h"
 
 static ds_status vector_set_capacity(ds_vector *v, size_t new_cap) {
     if (new_cap == v->cap) {

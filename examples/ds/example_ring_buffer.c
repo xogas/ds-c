@@ -2,7 +2,7 @@
 #include <stdio.h>
 
 #include "ds/ring_buffer.h"
-#include "ds/status.h"
+#include "status.h"
 
 DS_RING_BUFFER_DEFINE(int_ring, int);
 

@@ -5,8 +5,8 @@
 #include <string.h>
 
 #include "ds/open_hash_map.h"
-#include "ds/status.h"
 #include "internal.h"
+#include "status.h"
 
 enum {
     OPEN_HASH_MAP_INITIAL_CAPACITY = 8,

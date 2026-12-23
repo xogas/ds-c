@@ -4,8 +4,8 @@
 #include <string.h>
 
 #include "ds/ring_buffer.h"
-#include "ds/status.h"
 #include "internal.h"
+#include "status.h"
 
 void ds_ring_buffer_init(ds_ring_buffer *rb, size_t elem_size) {
     assert(rb != nullptr);

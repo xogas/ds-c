@@ -5,8 +5,8 @@
 #include <string.h>
 
 #include "ds/hash_map.h"
-#include "ds/status.h"
 #include "internal.h"
+#include "status.h"
 
 enum {
     HASH_MAP_INITIAL_BUCKETS = 8,

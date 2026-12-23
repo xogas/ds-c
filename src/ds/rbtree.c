@@ -5,8 +5,8 @@
 #include <string.h>
 
 #include "ds/rbtree.h"
-#include "ds/status.h"
 #include "internal.h"
+#include "status.h"
 
 struct ds_rbtree_node {
     struct ds_rbtree_node *left;
