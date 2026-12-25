@@ -7,12 +7,14 @@ C23 library of concrete and abstract data structures for long-term personal use.
 Requires GCC, make, and ar.
 
 ```sh
-make lib        # build build/libds.a
-make test       # run tests (normal build)
-make sanitize   # run tests under ASan/UBSan
+make lib        # build the release build/libds.a
+make test       # run tests in debug (-O0) and release (-O2 -DNDEBUG) builds
+make sanitize   # run tests under ASan/UBSan (-O1)
 make examples   # build and run example programs
 make clean
 ```
+
+Pass `CI=1` to promote warnings to errors in every configuration.
 
 The library has two layers:
 
