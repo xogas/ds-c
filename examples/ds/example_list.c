@@ -6,7 +6,7 @@
 
 DS_LIST_DEFINE(int_list, int);
 
-int main(void) {
+int main() {
     int_list list;
     int_list_init(&list);
 

@@ -17,7 +17,7 @@ static bool print_visit(const void *key, const void *value, void *ctx) {
     return true;
 }
 
-int main(void) {
+int main() {
     ds_b_tree tree;
     ds_b_tree_init(&tree, sizeof(int), sizeof(int), 2, int_compare, nullptr);
 

@@ -14,7 +14,7 @@ static int int_compare(const void *lhs, const void *rhs, void *ctx) {
     return (left > right) - (left < right);
 }
 
-int main(void) {
+int main() {
     ds_red_black_tree tree;
     ds_red_black_tree_init(&tree, sizeof(int), sizeof(int), int_compare, nullptr);
 

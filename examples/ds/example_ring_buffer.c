@@ -6,7 +6,7 @@
 
 DS_RING_BUFFER_DEFINE(int_ring, int);
 
-int main(void) {
+int main() {
     int_ring ring;
     int_ring_init(&ring);
 

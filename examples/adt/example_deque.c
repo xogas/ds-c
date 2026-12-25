@@ -6,7 +6,7 @@
 
 DS_DEQUE_DEFINE(int_deque, int);
 
-int main(void) {
+int main() {
     int_deque d;
     int_deque_init(&d);
 

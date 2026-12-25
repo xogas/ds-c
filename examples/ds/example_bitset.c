@@ -4,7 +4,7 @@
 #include "ds/bitset.h"
 #include "status.h"
 
-int main(void) {
+int main() {
     ds_bitset bits;
     ds_bitset_init(&bits);
     if (ds_bitset_resize(&bits, 130) != DS_OK) {

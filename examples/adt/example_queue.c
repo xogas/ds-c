@@ -6,7 +6,7 @@
 
 DS_QUEUE_DEFINE(int_queue, int);
 
-int main(void) {
+int main() {
     int_queue q;
     int_queue_init(&q);
 

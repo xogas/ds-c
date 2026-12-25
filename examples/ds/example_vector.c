@@ -6,7 +6,7 @@
 
 DS_VECTOR_DEFINE(int_vec, int);
 
-int main(void) {
+int main() {
     int_vec v;
     int_vec_init(&v);
 

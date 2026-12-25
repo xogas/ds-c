@@ -6,7 +6,7 @@
 
 DS_STACK_DEFINE(int_stack, int);
 
-int main(void) {
+int main() {
     int_stack s;
     int_stack_init(&s);
 

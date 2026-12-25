@@ -22,7 +22,7 @@ static void print_tasks(ds_intrusive_list *intrusive_list) {
     printf("\n");
 }
 
-int main(void) {
+int main() {
     ds_intrusive_list tasks;
     ds_intrusive_list_init(&tasks);
 

@@ -4,7 +4,7 @@
 #include "ds/dsu.h"
 #include "status.h"
 
-int main(void) {
+int main() {
     ds_dsu dsu;
     ds_dsu_init(&dsu);
 

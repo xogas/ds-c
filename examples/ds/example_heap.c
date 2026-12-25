@@ -11,7 +11,7 @@ static int int_compare(const void *lhs, const void *rhs, void *ctx) {
     return (a > b) - (a < b);
 }
 
-int main(void) {
+int main() {
     ds_heap heap;
     ds_heap_init(&heap, sizeof(int), int_compare, nullptr);
 

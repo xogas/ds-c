@@ -17,7 +17,7 @@ static bool print_visit(const void *key, const void *value, void *ctx) {
     return true;
 }
 
-int main(void) {
+int main() {
     ds_skip_list list;
     ds_skip_list_init(&list, sizeof(int), sizeof(int), int_compare, nullptr);
 

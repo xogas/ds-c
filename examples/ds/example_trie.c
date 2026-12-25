@@ -12,7 +12,7 @@ static void print_item(const char *label, bool present, int value) {
     }
 }
 
-int main(void) {
+int main() {
     ds_trie trie;
     ds_trie_init(&trie, sizeof(int));
 

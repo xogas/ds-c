@@ -21,7 +21,7 @@ static bool int_equal(const void *lhs, const void *rhs, void *ctx) {
     return left == right;
 }
 
-int main(void) {
+int main() {
     ds_open_hash_map map;
     ds_open_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, nullptr);
 
