@@ -53,7 +53,7 @@ TEST(test_push_pop_order) {
     ds_priority_queue pq;
     ds_priority_queue_init(&pq, sizeof(int), int_compare, nullptr);
 
-    int values[] = {5, 1, 4, 2, 3, 7, 6};
+    int values[] = { 5, 1, 4, 2, 3, 7, 6 };
     for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
         CHECK(ds_priority_queue_push(&pq, &values[i]) == DS_OK);
         CHECK(ds_priority_queue_len(&pq) == i + 1);
@@ -85,7 +85,7 @@ TEST(test_comparator_ctx) {
     ds_priority_queue pq;
     ds_priority_queue_init(&pq, sizeof(int), int_compare_sign, &sign);
 
-    int values[] = {5, 1, 4, 2, 3};
+    int values[] = { 5, 1, 4, 2, 3 };
     for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
         CHECK(ds_priority_queue_push(&pq, &values[i]) == DS_OK);
     }
@@ -104,12 +104,12 @@ TEST(test_duplicates_and_growth) {
     ds_priority_queue pq;
     ds_priority_queue_init(&pq, sizeof(int), int_compare, nullptr);
 
-    int duplicates[] = {3, 1, 3, 2, 1};
+    int duplicates[] = { 3, 1, 3, 2, 1 };
     for (size_t i = 0; i < sizeof(duplicates) / sizeof(duplicates[0]); i++) {
         CHECK(ds_priority_queue_push(&pq, &duplicates[i]) == DS_OK);
     }
     int out = -1;
-    int expected_duplicates[] = {1, 1, 2, 3, 3};
+    int expected_duplicates[] = { 1, 1, 2, 3, 3 };
     for (size_t i = 0; i < sizeof(expected_duplicates) / sizeof(expected_duplicates[0]); i++) {
         CHECK(ds_priority_queue_pop(&pq, &out));
         CHECK(out == expected_duplicates[i]);
@@ -141,9 +141,9 @@ TEST(test_struct_elements) {
     ds_priority_queue pq;
     ds_priority_queue_init(&pq, sizeof(struct pair), pair_compare, nullptr);
 
-    struct pair p1 = {.key = 3, .value = 30};
-    struct pair p2 = {.key = 1, .value = 10};
-    struct pair p3 = {.key = 2, .value = 20};
+    struct pair p1 = { .key = 3, .value = 30 };
+    struct pair p2 = { .key = 1, .value = 10 };
+    struct pair p3 = { .key = 2, .value = 20 };
     CHECK(ds_priority_queue_push(&pq, &p1) == DS_OK);
     CHECK(ds_priority_queue_push(&pq, &p2) == DS_OK);
     CHECK(ds_priority_queue_push(&pq, &p3) == DS_OK);
@@ -166,7 +166,7 @@ TEST(test_struct_elements) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("priority queue tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_push_pop_order);

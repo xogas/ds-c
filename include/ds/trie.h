@@ -56,9 +56,7 @@ size_t ds_trie_len(const ds_trie *trie);
 
 bool ds_trie_is_empty(const ds_trie *trie);
 
-ds_status ds_trie_insert(
-    ds_trie *trie, const void *key, size_t key_len, const void *value, bool *inserted
-);
+ds_status ds_trie_insert(ds_trie *trie, const void *key, size_t key_len, const void *value, bool *inserted);
 
 bool ds_trie_find(const ds_trie *trie, const void *key, size_t key_len, void *out_value);
 

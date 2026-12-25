@@ -1,6 +1,6 @@
-#include <assert.h>
-
 #include "ds/dsu.h"
+
+#include <assert.h>
 
 typedef struct dsu_node {
     size_t parent;
@@ -27,7 +27,7 @@ ds_status ds_dsu_make_set(ds_dsu *dsu, size_t *id) {
     assert(id != nullptr);
 
     size_t new_id = ds_vector_len(&dsu->base);
-    dsu_node node = {.parent = new_id, .size = 1};
+    dsu_node node = { .parent = new_id, .size = 1 };
     ds_status st = ds_vector_push(&dsu->base, &node);
     if (st != DS_OK) {
         return st;

@@ -74,12 +74,7 @@ typedef struct ds_b_tree {
 
 /* Init for key_size > 0, value_size >= 0, min_degree >= 2, non-null compare. */
 void ds_b_tree_init(
-    ds_b_tree *tree,
-    size_t key_size,
-    size_t value_size,
-    size_t min_degree,
-    ds_b_tree_compare_fn compare,
-    void *ctx
+    ds_b_tree *tree, size_t key_size, size_t value_size, size_t min_degree, ds_b_tree_compare_fn compare, void *ctx
 );
 
 /* Frees all nodes and zeroes tree; idempotent. */
@@ -92,24 +87,16 @@ size_t ds_b_tree_len(const ds_b_tree *tree);
 
 bool ds_b_tree_is_empty(const ds_b_tree *tree);
 
-ds_status ds_b_tree_insert(
-    ds_b_tree *tree, const void *key, const void *value, bool *inserted
-);
+ds_status ds_b_tree_insert(ds_b_tree *tree, const void *key, const void *value, bool *inserted);
 
 bool ds_b_tree_find(const ds_b_tree *tree, const void *key, void *out_value);
 
 bool ds_b_tree_erase(ds_b_tree *tree, const void *key);
 
-bool ds_b_tree_for_each(
-    const ds_b_tree *tree, ds_b_tree_visit_fn visit, void *ctx
-);
+bool ds_b_tree_for_each(const ds_b_tree *tree, ds_b_tree_visit_fn visit, void *ctx);
 
 bool ds_b_tree_for_each_range(
-    const ds_b_tree *tree,
-    const void *lower,
-    const void *upper,
-    ds_b_tree_visit_fn visit,
-    void *ctx
+    const ds_b_tree *tree, const void *lower, const void *upper, ds_b_tree_visit_fn visit, void *ctx
 );
 
 #endif /* DS_C_B_TREE_H */

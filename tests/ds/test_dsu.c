@@ -85,7 +85,7 @@ TEST(test_growth_and_new_sets) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("dsu tests:\n");
     RUN_TEST(&ts, test_init_and_make_set);
     RUN_TEST(&ts, test_unite_and_same);

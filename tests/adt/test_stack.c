@@ -102,8 +102,8 @@ TEST(test_growth) {
 TEST(test_typed_elements) {
     pair_stack ps;
     pair_stack_init(&ps);
-    struct pair p1 = {.a = 1, .b = 2};
-    struct pair p2 = {.a = 3, .b = 4};
+    struct pair p1 = { .a = 1, .b = 2 };
+    struct pair p2 = { .a = 3, .b = 4 };
     CHECK(pair_stack_push(&ps, p1) == DS_OK);
     CHECK(pair_stack_push(&ps, p2) == DS_OK);
     struct pair out;
@@ -164,7 +164,7 @@ TEST(test_direct_runtime_api) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("stack tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_push_pop_peek);

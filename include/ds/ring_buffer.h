@@ -76,57 +76,55 @@ void *ds_ring_buffer_peek_back(const ds_ring_buffer *rb, void *out);
  * Use at file scope with a trailing semicolon. Value parameters use the
  * element type. Wrappers inherit the runtime contract.
  */
-#define DS_RING_BUFFER_DEFINE(name, type)                                                          \
-    typedef typeof_unqual(type) name##_elem;                                                       \
-    typedef struct name {                                                                          \
-        ds_ring_buffer base;                                                                       \
-    } name;                                                                                        \
-    static inline void name##_init(name *rb) {                                                     \
-        ds_ring_buffer_init(&rb->base, sizeof(name##_elem));                                       \
-    }                                                                                              \
-    static inline void name##_free(name *rb) {                                                     \
-        ds_ring_buffer_free(&rb->base);                                                            \
-    }                                                                                              \
-    static inline size_t name##_len(const name *rb) {                                              \
-        return ds_ring_buffer_len(&rb->base);                                                      \
-    }                                                                                              \
-    static inline size_t name##_cap(const name *rb) {                                              \
-        return ds_ring_buffer_cap(&rb->base);                                                      \
-    }                                                                                              \
-    static inline ds_status name##_reserve(name *rb, size_t min_cap) {                             \
-        return ds_ring_buffer_reserve(&rb->base, min_cap);                                         \
-    }                                                                                              \
-    static inline void name##_clear(name *rb) {                                                    \
-        ds_ring_buffer_clear(&rb->base);                                                           \
-    }                                                                                              \
-    static inline ds_status name##_push(name *rb, name##_elem value) {                             \
-        return ds_ring_buffer_push(&rb->base, &value);                                             \
-    }                                                                                              \
-    static inline ds_status name##_push_front(name *rb, name##_elem value) {                       \
-        return ds_ring_buffer_push_front(&rb->base, &value);                                       \
-    }                                                                                              \
-    static inline name##_elem name##_pop(name *rb) {                                               \
-        name##_elem value;                                                                         \
-        ds_ring_buffer_pop(&rb->base, &value);                                                     \
-        return value;                                                                              \
-    }                                                                                              \
-    static inline name##_elem name##_peek(const name *rb) {                                        \
-        name##_elem value;                                                                         \
-        ds_ring_buffer_peek(&rb->base, &value);                                                    \
-        return value;                                                                              \
-    }                                                                                              \
-    static inline name##_elem name##_pop_back(name *rb) {                                          \
-        name##_elem value;                                                                         \
-        ds_ring_buffer_pop_back(&rb->base, &value);                                                \
-        return value;                                                                              \
-    }                                                                                              \
-    static inline name##_elem name##_peek_back(const name *rb) {                                   \
-        name##_elem value;                                                                         \
-        ds_ring_buffer_peek_back(&rb->base, &value);                                               \
-        return value;                                                                              \
-    }                                                                                              \
-    static_assert(                                                                                 \
-        alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t" \
-    )
+#define DS_RING_BUFFER_DEFINE(name, type)                                    \
+    typedef typeof_unqual(type) name##_elem;                                 \
+    typedef struct name {                                                    \
+        ds_ring_buffer base;                                                 \
+    } name;                                                                  \
+    static inline void name##_init(name *rb) {                               \
+        ds_ring_buffer_init(&rb->base, sizeof(name##_elem));                 \
+    }                                                                        \
+    static inline void name##_free(name *rb) {                               \
+        ds_ring_buffer_free(&rb->base);                                      \
+    }                                                                        \
+    static inline size_t name##_len(const name *rb) {                        \
+        return ds_ring_buffer_len(&rb->base);                                \
+    }                                                                        \
+    static inline size_t name##_cap(const name *rb) {                        \
+        return ds_ring_buffer_cap(&rb->base);                                \
+    }                                                                        \
+    static inline ds_status name##_reserve(name *rb, size_t min_cap) {       \
+        return ds_ring_buffer_reserve(&rb->base, min_cap);                   \
+    }                                                                        \
+    static inline void name##_clear(name *rb) {                              \
+        ds_ring_buffer_clear(&rb->base);                                     \
+    }                                                                        \
+    static inline ds_status name##_push(name *rb, name##_elem value) {       \
+        return ds_ring_buffer_push(&rb->base, &value);                       \
+    }                                                                        \
+    static inline ds_status name##_push_front(name *rb, name##_elem value) { \
+        return ds_ring_buffer_push_front(&rb->base, &value);                 \
+    }                                                                        \
+    static inline name##_elem name##_pop(name *rb) {                         \
+        name##_elem value;                                                   \
+        ds_ring_buffer_pop(&rb->base, &value);                               \
+        return value;                                                        \
+    }                                                                        \
+    static inline name##_elem name##_peek(const name *rb) {                  \
+        name##_elem value;                                                   \
+        ds_ring_buffer_peek(&rb->base, &value);                              \
+        return value;                                                        \
+    }                                                                        \
+    static inline name##_elem name##_pop_back(name *rb) {                    \
+        name##_elem value;                                                   \
+        ds_ring_buffer_pop_back(&rb->base, &value);                          \
+        return value;                                                        \
+    }                                                                        \
+    static inline name##_elem name##_peek_back(const name *rb) {             \
+        name##_elem value;                                                   \
+        ds_ring_buffer_peek_back(&rb->base, &value);                         \
+        return value;                                                        \
+    }                                                                        \
+    static_assert(alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t")
 
 #endif /* DS_C_RING_BUFFER_H */

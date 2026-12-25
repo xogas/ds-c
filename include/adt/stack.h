@@ -51,34 +51,32 @@ void ds_stack_clear(ds_stack *s);
  * pop and peek write through an out pointer of the element type and return
  * false when empty. Wrappers inherit the runtime contract.
  */
-#define DS_STACK_DEFINE(name, type)                                                                \
-    typedef typeof_unqual(type) name##_elem;                                                       \
-    typedef struct name {                                                                          \
-        ds_stack base;                                                                             \
-    } name;                                                                                        \
-    static inline void name##_init(name *s) {                                                      \
-        ds_stack_init(&s->base, sizeof(name##_elem));                                              \
-    }                                                                                              \
-    static inline void name##_free(name *s) {                                                      \
-        ds_stack_free(&s->base);                                                                   \
-    }                                                                                              \
-    static inline size_t name##_len(const name *s) {                                               \
-        return ds_stack_len(&s->base);                                                             \
-    }                                                                                              \
-    static inline ds_status name##_push(name *s, name##_elem value) {                              \
-        return ds_stack_push(&s->base, &value);                                                    \
-    }                                                                                              \
-    static inline bool name##_pop(name *s, name##_elem *out) {                                     \
-        return ds_stack_pop(&s->base, out);                                                        \
-    }                                                                                              \
-    static inline bool name##_peek(const name *s, name##_elem *out) {                              \
-        return ds_stack_peek(&s->base, out);                                                       \
-    }                                                                                              \
-    static inline void name##_clear(name *s) {                                                     \
-        ds_stack_clear(&s->base);                                                                  \
-    }                                                                                              \
-    static_assert(                                                                                 \
-        alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t" \
-    )
+#define DS_STACK_DEFINE(name, type)                                   \
+    typedef typeof_unqual(type) name##_elem;                          \
+    typedef struct name {                                             \
+        ds_stack base;                                                \
+    } name;                                                           \
+    static inline void name##_init(name *s) {                         \
+        ds_stack_init(&s->base, sizeof(name##_elem));                 \
+    }                                                                 \
+    static inline void name##_free(name *s) {                         \
+        ds_stack_free(&s->base);                                      \
+    }                                                                 \
+    static inline size_t name##_len(const name *s) {                  \
+        return ds_stack_len(&s->base);                                \
+    }                                                                 \
+    static inline ds_status name##_push(name *s, name##_elem value) { \
+        return ds_stack_push(&s->base, &value);                       \
+    }                                                                 \
+    static inline bool name##_pop(name *s, name##_elem *out) {        \
+        return ds_stack_pop(&s->base, out);                           \
+    }                                                                 \
+    static inline bool name##_peek(const name *s, name##_elem *out) { \
+        return ds_stack_peek(&s->base, out);                          \
+    }                                                                 \
+    static inline void name##_clear(name *s) {                        \
+        ds_stack_clear(&s->base);                                     \
+    }                                                                 \
+    static_assert(alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t")
 
 #endif /* DS_C_STACK_H */

@@ -1,10 +1,11 @@
+#include "ds/trie.h"
+
 #include <assert.h>
 #include <stdckdint.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds/trie.h"
 #include "status.h"
 
 enum {
@@ -84,9 +85,7 @@ static void trie_free_all(ds_trie *trie) {
     trie->root = nullptr;
 }
 
-static struct ds_trie_node *trie_lookup_node(
-    const ds_trie *trie, const unsigned char *bytes, size_t key_len
-) {
+static struct ds_trie_node *trie_lookup_node(const ds_trie *trie, const unsigned char *bytes, size_t key_len) {
     if (trie->root == nullptr) {
         return nullptr;
     }
@@ -124,7 +123,7 @@ void ds_trie_init(ds_trie *trie, size_t value_size) {
 void ds_trie_free(ds_trie *trie) {
     assert(trie != nullptr);
     ds_trie_clear(trie);
-    *trie = (ds_trie){0};
+    *trie = (ds_trie){ 0 };
 }
 
 void ds_trie_clear(ds_trie *trie) {
@@ -143,9 +142,7 @@ bool ds_trie_is_empty(const ds_trie *trie) {
     return trie->len == 0;
 }
 
-ds_status ds_trie_insert(
-    ds_trie *trie, const void *key, size_t key_len, const void *value, bool *inserted
-) {
+ds_status ds_trie_insert(ds_trie *trie, const void *key, size_t key_len, const void *value, bool *inserted) {
     assert(trie != nullptr);
     assert(key != nullptr || key_len == 0);
     assert(value != nullptr || trie->value_size == 0);

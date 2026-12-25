@@ -59,9 +59,9 @@ TEST(test_init) {
 TEST(test_push_front_back) {
     ds_intrusive_list intrusive_list;
     ds_intrusive_list_init(&intrusive_list);
-    struct item a = {.value = 1};
-    struct item b = {.value = 2};
-    struct item c = {.value = 3};
+    struct item a = { .value = 1 };
+    struct item b = { .value = 2 };
+    struct item c = { .value = 3 };
     ds_intrusive_list_node_init(&a.node);
     ds_intrusive_list_node_init(&b.node);
     ds_intrusive_list_node_init(&c.node);
@@ -69,7 +69,7 @@ TEST(test_push_front_back) {
     ds_intrusive_list_push_front(&intrusive_list, &c.node);
     ds_intrusive_list_push_back(&intrusive_list, &a.node);
     ds_intrusive_list_push_back(&intrusive_list, &b.node);
-    const int expected[] = {3, 1, 2};
+    const int expected[] = { 3, 1, 2 };
     CHECK(values_match(&intrusive_list, expected, 3));
     CHECK(intrusive_list.head.next == &c.node);
     CHECK(intrusive_list.head.prev == &b.node);
@@ -80,11 +80,11 @@ TEST(test_push_front_back) {
 TEST(test_insert_before) {
     ds_intrusive_list intrusive_list;
     ds_intrusive_list_init(&intrusive_list);
-    struct item one = {.value = 1};
-    struct item two = {.value = 2};
-    struct item three = {.value = 3};
-    struct item zero = {.value = 0};
-    struct item four = {.value = 4};
+    struct item one = { .value = 1 };
+    struct item two = { .value = 2 };
+    struct item three = { .value = 3 };
+    struct item zero = { .value = 0 };
+    struct item four = { .value = 4 };
     ds_intrusive_list_node_init(&one.node);
     ds_intrusive_list_node_init(&two.node);
     ds_intrusive_list_node_init(&three.node);
@@ -94,22 +94,22 @@ TEST(test_insert_before) {
     ds_intrusive_list_push_back(&intrusive_list, &one.node);
     ds_intrusive_list_push_back(&intrusive_list, &three.node);
     ds_intrusive_list_insert_before(&intrusive_list, &three.node, &two.node);
-    const int expected1[] = {1, 2, 3};
+    const int expected1[] = { 1, 2, 3 };
     CHECK(values_match(&intrusive_list, expected1, 3));
 
     ds_intrusive_list_insert_before(&intrusive_list, &intrusive_list.head, &four.node);
     ds_intrusive_list_insert_before(&intrusive_list, intrusive_list.head.next, &zero.node);
-    const int expected2[] = {0, 1, 2, 3, 4};
+    const int expected2[] = { 0, 1, 2, 3, 4 };
     CHECK(values_match(&intrusive_list, expected2, 5));
 }
 
 TEST(test_remove) {
     ds_intrusive_list intrusive_list;
     ds_intrusive_list_init(&intrusive_list);
-    struct item one = {.value = 1};
-    struct item two = {.value = 2};
-    struct item three = {.value = 3};
-    struct item four = {.value = 4};
+    struct item one = { .value = 1 };
+    struct item two = { .value = 2 };
+    struct item three = { .value = 3 };
+    struct item four = { .value = 4 };
     ds_intrusive_list_node_init(&one.node);
     ds_intrusive_list_node_init(&two.node);
     ds_intrusive_list_node_init(&three.node);
@@ -123,12 +123,12 @@ TEST(test_remove) {
     ds_intrusive_list_remove(&intrusive_list, &two.node);
     CHECK(two.node.prev == &two.node);
     CHECK(two.node.next == &two.node);
-    const int expected1[] = {1, 3, 4};
+    const int expected1[] = { 1, 3, 4 };
     CHECK(values_match(&intrusive_list, expected1, 3));
 
     ds_intrusive_list_remove(&intrusive_list, intrusive_list.head.next);
     ds_intrusive_list_remove(&intrusive_list, intrusive_list.head.prev);
-    const int expected2[] = {3};
+    const int expected2[] = { 3 };
     CHECK(values_match(&intrusive_list, expected2, 1));
 
     ds_intrusive_list_remove(&intrusive_list, &three.node);
@@ -137,12 +137,12 @@ TEST(test_remove) {
     CHECK(intrusive_list.head.prev == &intrusive_list.head);
 
     ds_intrusive_list_push_front(&intrusive_list, &two.node);
-    const int expected3[] = {2};
+    const int expected3[] = { 2 };
     CHECK(values_match(&intrusive_list, expected3, 1));
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("intrusive_list tests:\n");
     RUN_TEST(&ts, test_init);
     RUN_TEST(&ts, test_push_front_back);

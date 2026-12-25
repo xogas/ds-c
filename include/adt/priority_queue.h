@@ -36,9 +36,7 @@ typedef struct ds_priority_queue {
 } ds_priority_queue;
 
 /* Init for elem_size > 0 and a non-null compare callback. */
-void ds_priority_queue_init(
-    ds_priority_queue *pq, size_t elem_size, ds_heap_compare_fn compare, void *ctx
-);
+void ds_priority_queue_init(ds_priority_queue *pq, size_t elem_size, ds_heap_compare_fn compare, void *ctx);
 
 /* Idempotent; zeroes pq. */
 void ds_priority_queue_free(ds_priority_queue *pq);

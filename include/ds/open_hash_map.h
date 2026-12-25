@@ -86,9 +86,7 @@ bool ds_open_hash_map_is_empty(const ds_open_hash_map *map);
 
 size_t ds_open_hash_map_capacity(const ds_open_hash_map *map);
 
-ds_status ds_open_hash_map_insert(
-    ds_open_hash_map *map, const void *key, const void *value, bool *inserted
-);
+ds_status ds_open_hash_map_insert(ds_open_hash_map *map, const void *key, const void *value, bool *inserted);
 
 bool ds_open_hash_map_find(const ds_open_hash_map *map, const void *key, void *out_value);
 

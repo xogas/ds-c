@@ -21,8 +21,8 @@ int main(void) {
     ds_b_tree tree;
     ds_b_tree_init(&tree, sizeof(int), sizeof(int), 2, int_compare, nullptr);
 
-    int keys[] = {5, 1, 4, 2, 3};
-    int values[] = {50, 10, 40, 20, 30};
+    int keys[] = { 5, 1, 4, 2, 3 };
+    int values[] = { 50, 10, 40, 20, 30 };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         if (ds_b_tree_insert(&tree, &keys[i], &values[i], nullptr) != DS_OK) {
             ds_b_tree_free(&tree);

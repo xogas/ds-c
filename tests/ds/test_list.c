@@ -112,9 +112,9 @@ TEST(test_clear_and_reuse) {
 TEST(test_typed_elements) {
     pair_list pairs;
     pair_list_init(&pairs);
-    struct pair p0 = {.a = 0, .b = 1};
-    struct pair p1 = {.a = 2, .b = 3};
-    struct pair p2 = {.a = 4, .b = 5};
+    struct pair p0 = { .a = 0, .b = 1 };
+    struct pair p1 = { .a = 2, .b = 3 };
+    struct pair p2 = { .a = 4, .b = 5 };
     CHECK(pair_list_push_back(&pairs, p1) == DS_OK);
     CHECK(pair_list_push_front(&pairs, p0) == DS_OK);
     CHECK(pair_list_push_back(&pairs, p2) == DS_OK);
@@ -203,7 +203,7 @@ TEST(test_layout_overflow) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("list tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_push_pop_both_ends);

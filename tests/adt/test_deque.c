@@ -134,9 +134,9 @@ TEST(test_growth_and_wrap) {
 TEST(test_typed_elements) {
     pair_deque pd;
     pair_deque_init(&pd);
-    struct pair p0 = {.a = 0, .b = 1};
-    struct pair p1 = {.a = 2, .b = 3};
-    struct pair p2 = {.a = 4, .b = 5};
+    struct pair p0 = { .a = 0, .b = 1 };
+    struct pair p1 = { .a = 2, .b = 3 };
+    struct pair p2 = { .a = 4, .b = 5 };
     CHECK(pair_deque_push_back(&pd, p1) == DS_OK);
     CHECK(pair_deque_push_front(&pd, p0) == DS_OK);
     CHECK(pair_deque_push_back(&pd, p2) == DS_OK);
@@ -213,7 +213,7 @@ TEST(test_direct_runtime_api) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("deque tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_push_pop_both_ends);

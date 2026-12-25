@@ -23,12 +23,7 @@ int main(void) {
 
     printf("elements=%zu\n", ds_dsu_len(&dsu));
     for (size_t i = 0; i < 6; i++) {
-        printf(
-            "find(%zu)=%zu same_as_0=%d\n",
-            ids[i],
-            ds_dsu_find(&dsu, ids[i]),
-            ds_dsu_same(&dsu, ids[0], ids[i])
-        );
+        printf("find(%zu)=%zu same_as_0=%d\n", ids[i], ds_dsu_find(&dsu, ids[i]), ds_dsu_same(&dsu, ids[0], ids[i]));
     }
     ds_dsu_free(&dsu);
     return 0;

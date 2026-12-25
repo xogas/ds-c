@@ -16,8 +16,8 @@ int main(void) {
     ds_trie trie;
     ds_trie_init(&trie, sizeof(int));
 
-    const char *keys[] = {"cat", "car", "dog"};
-    int values[] = {10, 20, 30};
+    const char *keys[] = { "cat", "car", "dog" };
+    int values[] = { 10, 20, 30 };
     for (size_t i = 0; i < 3; i++) {
         if (ds_trie_insert(&trie, keys[i], 3, &values[i], nullptr) != DS_OK) {
             ds_trie_free(&trie);

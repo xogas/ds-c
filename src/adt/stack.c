@@ -1,6 +1,6 @@
-#include <assert.h>
-
 #include "adt/stack.h"
+
+#include <assert.h>
 
 void ds_stack_init(ds_stack *s, size_t elem_size) {
     assert(s != nullptr);

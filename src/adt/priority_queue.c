@@ -1,10 +1,8 @@
-#include <assert.h>
-
 #include "adt/priority_queue.h"
 
-void ds_priority_queue_init(
-    ds_priority_queue *pq, size_t elem_size, ds_heap_compare_fn compare, void *ctx
-) {
+#include <assert.h>
+
+void ds_priority_queue_init(ds_priority_queue *pq, size_t elem_size, ds_heap_compare_fn compare, void *ctx) {
     assert(pq != nullptr);
     assert(compare != nullptr);
     ds_heap_init(&pq->base, elem_size, compare, ctx);

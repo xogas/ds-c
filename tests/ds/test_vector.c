@@ -111,7 +111,7 @@ TEST(test_insert_remove_resize) {
     for (int i = 0; i < 4; i++) {
         CHECK(int_vec_push(&v, i + 1) == DS_OK);
     }
-    int expected1[] = {1, 2, 3, 4};
+    int expected1[] = { 1, 2, 3, 4 };
     for (size_t i = 0; i < 4; i++) {
         CHECK(int_vec_get(&v, i) == expected1[i]);
     }
@@ -119,7 +119,7 @@ TEST(test_insert_remove_resize) {
     CHECK(int_vec_insert(&v, 0, 0) == DS_OK);
     CHECK(int_vec_insert(&v, 3, 99) == DS_OK);
     CHECK(int_vec_insert(&v, int_vec_len(&v), 100) == DS_OK);
-    int expected2[] = {0, 1, 2, 99, 3, 4, 100};
+    int expected2[] = { 0, 1, 2, 99, 3, 4, 100 };
     CHECK(int_vec_len(&v) == 7);
     for (size_t i = 0; i < 7; i++) {
         CHECK(int_vec_get(&v, i) == expected2[i]);
@@ -128,7 +128,7 @@ TEST(test_insert_remove_resize) {
     CHECK(int_vec_remove(&v, 0) == 0);
     CHECK(int_vec_remove(&v, 2) == 99);
     CHECK(int_vec_remove(&v, int_vec_len(&v) - 1) == 100);
-    int expected3[] = {1, 2, 3, 4};
+    int expected3[] = { 1, 2, 3, 4 };
     CHECK(int_vec_len(&v) == 4);
     for (size_t i = 0; i < 4; i++) {
         CHECK(int_vec_get(&v, i) == expected3[i]);
@@ -204,11 +204,11 @@ TEST(test_capacity_and_overflow) {
 TEST(test_typed_elements) {
     pair_vec pairs;
     pair_vec_init(&pairs);
-    struct pair p1 = {.a = 1, .b = 2};
-    struct pair p2 = {.a = 3, .b = 4};
+    struct pair p1 = { .a = 1, .b = 2 };
+    struct pair p2 = { .a = 3, .b = 4 };
     CHECK(pair_vec_push(&pairs, p1) == DS_OK);
     CHECK(pair_vec_push(&pairs, p2) == DS_OK);
-    CHECK(pair_vec_insert(&pairs, 1, ((struct pair){.a = 5, .b = 6})) == DS_OK);
+    CHECK(pair_vec_insert(&pairs, 1, ((struct pair){ .a = 5, .b = 6 })) == DS_OK);
     CHECK(pair_vec_len(&pairs) == 3);
     CHECK(pair_vec_get(&pairs, 0).a == 1);
     CHECK(pair_vec_get(&pairs, 1).a == 5);
@@ -278,7 +278,7 @@ TEST(test_direct_runtime_api) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("vector tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_push_remove_and_access);

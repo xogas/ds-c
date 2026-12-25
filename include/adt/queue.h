@@ -51,34 +51,32 @@ void ds_queue_clear(ds_queue *q);
  * pop and peek write through an out pointer of the element type and return
  * false when empty. Wrappers inherit the runtime contract.
  */
-#define DS_QUEUE_DEFINE(name, type)                                                                \
-    typedef typeof_unqual(type) name##_elem;                                                       \
-    typedef struct name {                                                                          \
-        ds_queue base;                                                                             \
-    } name;                                                                                        \
-    static inline void name##_init(name *q) {                                                      \
-        ds_queue_init(&q->base, sizeof(name##_elem));                                              \
-    }                                                                                              \
-    static inline void name##_free(name *q) {                                                      \
-        ds_queue_free(&q->base);                                                                   \
-    }                                                                                              \
-    static inline size_t name##_len(const name *q) {                                               \
-        return ds_queue_len(&q->base);                                                             \
-    }                                                                                              \
-    static inline ds_status name##_push(name *q, name##_elem value) {                              \
-        return ds_queue_push(&q->base, &value);                                                    \
-    }                                                                                              \
-    static inline bool name##_pop(name *q, name##_elem *out) {                                     \
-        return ds_queue_pop(&q->base, out);                                                        \
-    }                                                                                              \
-    static inline bool name##_peek(const name *q, name##_elem *out) {                              \
-        return ds_queue_peek(&q->base, out);                                                       \
-    }                                                                                              \
-    static inline void name##_clear(name *q) {                                                     \
-        ds_queue_clear(&q->base);                                                                  \
-    }                                                                                              \
-    static_assert(                                                                                 \
-        alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t" \
-    )
+#define DS_QUEUE_DEFINE(name, type)                                   \
+    typedef typeof_unqual(type) name##_elem;                          \
+    typedef struct name {                                             \
+        ds_queue base;                                                \
+    } name;                                                           \
+    static inline void name##_init(name *q) {                         \
+        ds_queue_init(&q->base, sizeof(name##_elem));                 \
+    }                                                                 \
+    static inline void name##_free(name *q) {                         \
+        ds_queue_free(&q->base);                                      \
+    }                                                                 \
+    static inline size_t name##_len(const name *q) {                  \
+        return ds_queue_len(&q->base);                                \
+    }                                                                 \
+    static inline ds_status name##_push(name *q, name##_elem value) { \
+        return ds_queue_push(&q->base, &value);                       \
+    }                                                                 \
+    static inline bool name##_pop(name *q, name##_elem *out) {        \
+        return ds_queue_pop(&q->base, out);                           \
+    }                                                                 \
+    static inline bool name##_peek(const name *q, name##_elem *out) { \
+        return ds_queue_peek(&q->base, out);                          \
+    }                                                                 \
+    static inline void name##_clear(name *q) {                        \
+        ds_queue_clear(&q->base);                                     \
+    }                                                                 \
+    static_assert(alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t")
 
 #endif /* DS_C_QUEUE_H */

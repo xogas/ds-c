@@ -1,6 +1,6 @@
-#include <assert.h>
-
 #include "ds/intrusive_list.h"
+
+#include <assert.h>
 
 static void intrusive_list_link_between(
     ds_intrusive_list_node *prev, ds_intrusive_list_node *node, ds_intrusive_list_node *next

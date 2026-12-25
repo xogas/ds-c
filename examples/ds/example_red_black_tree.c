@@ -18,7 +18,7 @@ int main(void) {
     ds_red_black_tree tree;
     ds_red_black_tree_init(&tree, sizeof(int), sizeof(int), int_compare, nullptr);
 
-    const int keys[] = {50, 25, 75, 12, 37, 62, 87};
+    const int keys[] = { 50, 25, 75, 12, 37, 62, 87 };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         int value = keys[i] * 10;
         if (ds_red_black_tree_insert(&tree, &keys[i], &value, nullptr) != DS_OK) {

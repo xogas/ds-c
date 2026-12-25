@@ -15,7 +15,7 @@ int main(void) {
     ds_priority_queue pq;
     ds_priority_queue_init(&pq, sizeof(int), int_compare, nullptr);
 
-    int values[] = {5, 1, 4, 2, 3};
+    int values[] = { 5, 1, 4, 2, 3 };
     for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
         if (ds_priority_queue_push(&pq, &values[i]) != DS_OK) {
             ds_priority_queue_free(&pq);

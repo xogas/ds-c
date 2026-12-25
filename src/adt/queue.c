@@ -1,6 +1,6 @@
-#include <assert.h>
-
 #include "adt/queue.h"
+
+#include <assert.h>
 
 void ds_queue_init(ds_queue *q, size_t elem_size) {
     assert(q != nullptr);

@@ -17,12 +17,7 @@ int main(void) {
         }
     }
 
-    printf(
-        "ring len=%zu cap=%zu front=%d\n",
-        int_ring_len(&ring),
-        int_ring_cap(&ring),
-        int_ring_peek(&ring)
-    );
+    printf("ring len=%zu cap=%zu front=%d\n", int_ring_len(&ring), int_ring_cap(&ring), int_ring_peek(&ring));
     for (int count = 0; count < 2; count++) {
         printf("pop %d\n", int_ring_pop(&ring));
     }

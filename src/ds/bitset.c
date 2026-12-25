@@ -1,10 +1,11 @@
+#include "ds/bitset.h"
+
 #include <assert.h>
 #include <stdckdint.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds/bitset.h"
 #include "status.h"
 
 static bool bitset_word_count(size_t bit_count, size_t *out) {
@@ -34,7 +35,7 @@ void ds_bitset_init(ds_bitset *bs) {
 void ds_bitset_free(ds_bitset *bs) {
     assert(bs != nullptr);
     free(bs->words);
-    *bs = (ds_bitset){0};
+    *bs = (ds_bitset){ 0 };
 }
 
 ds_status ds_bitset_resize(ds_bitset *bs, size_t bit_count) {
@@ -62,9 +63,7 @@ ds_status ds_bitset_resize(ds_bitset *bs, size_t bit_count) {
             return DS_ERR_NOMEM;
         }
         if (new_word_count > bs->word_count) {
-            memset(
-                new_words + bs->word_count, 0, (new_word_count - bs->word_count) * sizeof(uint64_t)
-            );
+            memset(new_words + bs->word_count, 0, (new_word_count - bs->word_count) * sizeof(uint64_t));
         }
         bs->words = new_words;
         bs->word_count = new_word_count;

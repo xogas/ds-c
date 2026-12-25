@@ -159,7 +159,7 @@ TEST(test_resize_overflow) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("bitset tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_set_clear_flip_test);

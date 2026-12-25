@@ -1,9 +1,10 @@
+#include "ds/vector.h"
+
 #include <assert.h>
 #include <stdckdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds/vector.h"
 #include "internal.h"
 #include "status.h"
 

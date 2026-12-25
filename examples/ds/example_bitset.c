@@ -37,12 +37,7 @@ int main(void) {
         ds_bitset_free(&bits);
         return 1;
     }
-    printf(
-        "len=%zu words=%zu count=%zu\n",
-        ds_bitset_len(&bits),
-        bits.word_count,
-        ds_bitset_count(&bits)
-    );
+    printf("len=%zu words=%zu count=%zu\n", ds_bitset_len(&bits), bits.word_count, ds_bitset_count(&bits));
 
     ds_bitset_free(&bits);
     return 0;

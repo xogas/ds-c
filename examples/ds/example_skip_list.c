@@ -21,8 +21,8 @@ int main(void) {
     ds_skip_list list;
     ds_skip_list_init(&list, sizeof(int), sizeof(int), int_compare, nullptr);
 
-    int keys[] = {5, 1, 4, 2, 3};
-    int values[] = {50, 10, 40, 20, 30};
+    int keys[] = { 5, 1, 4, 2, 3 };
+    int values[] = { 50, 10, 40, 20, 30 };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         if (ds_skip_list_insert(&list, &keys[i], &values[i], nullptr) != DS_OK) {
             ds_skip_list_free(&list);

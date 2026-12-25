@@ -1,9 +1,10 @@
+#include "ds/ring_buffer.h"
+
 #include <assert.h>
 #include <stdckdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds/ring_buffer.h"
 #include "internal.h"
 #include "status.h"
 

@@ -1,6 +1,6 @@
-#include <assert.h>
-
 #include "adt/deque.h"
+
+#include <assert.h>
 
 void ds_deque_init(ds_deque *d, size_t elem_size) {
     assert(d != nullptr);

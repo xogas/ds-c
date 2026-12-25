@@ -63,43 +63,41 @@ void ds_deque_clear(ds_deque *d);
  * type; pop and peek functions write through an out pointer of the element
  * type and return false when empty. Wrappers inherit the runtime contract.
  */
-#define DS_DEQUE_DEFINE(name, type)                                                                \
-    typedef typeof_unqual(type) name##_elem;                                                       \
-    typedef struct name {                                                                          \
-        ds_deque base;                                                                             \
-    } name;                                                                                        \
-    static inline void name##_init(name *d) {                                                      \
-        ds_deque_init(&d->base, sizeof(name##_elem));                                              \
-    }                                                                                              \
-    static inline void name##_free(name *d) {                                                      \
-        ds_deque_free(&d->base);                                                                   \
-    }                                                                                              \
-    static inline size_t name##_len(const name *d) {                                               \
-        return ds_deque_len(&d->base);                                                             \
-    }                                                                                              \
-    static inline ds_status name##_push_front(name *d, name##_elem value) {                        \
-        return ds_deque_push_front(&d->base, &value);                                              \
-    }                                                                                              \
-    static inline ds_status name##_push_back(name *d, name##_elem value) {                         \
-        return ds_deque_push_back(&d->base, &value);                                               \
-    }                                                                                              \
-    static inline bool name##_pop_front(name *d, name##_elem *out) {                               \
-        return ds_deque_pop_front(&d->base, out);                                                  \
-    }                                                                                              \
-    static inline bool name##_pop_back(name *d, name##_elem *out) {                                \
-        return ds_deque_pop_back(&d->base, out);                                                   \
-    }                                                                                              \
-    static inline bool name##_peek_front(const name *d, name##_elem *out) {                        \
-        return ds_deque_peek_front(&d->base, out);                                                 \
-    }                                                                                              \
-    static inline bool name##_peek_back(const name *d, name##_elem *out) {                         \
-        return ds_deque_peek_back(&d->base, out);                                                  \
-    }                                                                                              \
-    static inline void name##_clear(name *d) {                                                     \
-        ds_deque_clear(&d->base);                                                                  \
-    }                                                                                              \
-    static_assert(                                                                                 \
-        alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t" \
-    )
+#define DS_DEQUE_DEFINE(name, type)                                         \
+    typedef typeof_unqual(type) name##_elem;                                \
+    typedef struct name {                                                   \
+        ds_deque base;                                                      \
+    } name;                                                                 \
+    static inline void name##_init(name *d) {                               \
+        ds_deque_init(&d->base, sizeof(name##_elem));                       \
+    }                                                                       \
+    static inline void name##_free(name *d) {                               \
+        ds_deque_free(&d->base);                                            \
+    }                                                                       \
+    static inline size_t name##_len(const name *d) {                        \
+        return ds_deque_len(&d->base);                                      \
+    }                                                                       \
+    static inline ds_status name##_push_front(name *d, name##_elem value) { \
+        return ds_deque_push_front(&d->base, &value);                       \
+    }                                                                       \
+    static inline ds_status name##_push_back(name *d, name##_elem value) {  \
+        return ds_deque_push_back(&d->base, &value);                        \
+    }                                                                       \
+    static inline bool name##_pop_front(name *d, name##_elem *out) {        \
+        return ds_deque_pop_front(&d->base, out);                           \
+    }                                                                       \
+    static inline bool name##_pop_back(name *d, name##_elem *out) {         \
+        return ds_deque_pop_back(&d->base, out);                            \
+    }                                                                       \
+    static inline bool name##_peek_front(const name *d, name##_elem *out) { \
+        return ds_deque_peek_front(&d->base, out);                          \
+    }                                                                       \
+    static inline bool name##_peek_back(const name *d, name##_elem *out) {  \
+        return ds_deque_peek_back(&d->base, out);                           \
+    }                                                                       \
+    static inline void name##_clear(name *d) {                              \
+        ds_deque_clear(&d->base);                                           \
+    }                                                                       \
+    static_assert(alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t")
 
 #endif /* DS_C_DEQUE_H */

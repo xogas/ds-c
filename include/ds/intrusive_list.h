@@ -23,8 +23,7 @@ typedef struct ds_intrusive_list {
 } ds_intrusive_list;
 
 /* Recovers the enclosing object from an embedded node. */
-#define DS_INTRUSIVE_LIST_ENTRY(node, type, member) \
-    ((type *)((char *)(node) - offsetof(type, member)))
+#define DS_INTRUSIVE_LIST_ENTRY(node, type, member) ((type *)((char *)(node) - offsetof(type, member)))
 
 void ds_intrusive_list_init(ds_intrusive_list *intrusive_list);
 

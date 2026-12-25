@@ -15,8 +15,7 @@ static void init_task(struct task *task, int id) {
 
 static void print_tasks(ds_intrusive_list *intrusive_list) {
     printf("tasks (%zu):", ds_intrusive_list_len(intrusive_list));
-    for (ds_intrusive_list_node *node = intrusive_list->head.next; node != &intrusive_list->head;
-         node = node->next) {
+    for (ds_intrusive_list_node *node = intrusive_list->head.next; node != &intrusive_list->head; node = node->next) {
         struct task *task = DS_INTRUSIVE_LIST_ENTRY(node, struct task, node);
         printf(" %d", task->id);
     }

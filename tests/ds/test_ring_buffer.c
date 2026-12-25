@@ -199,8 +199,8 @@ TEST(test_overflow) {
 TEST(test_typed_elements) {
     pair_ring pairs;
     pair_ring_init(&pairs);
-    struct pair first = {.a = 1, .b = 2};
-    struct pair second = {.a = 3, .b = 4};
+    struct pair first = { .a = 1, .b = 2 };
+    struct pair second = { .a = 3, .b = 4 };
     CHECK(pair_ring_push(&pairs, first) == DS_OK);
     CHECK(pair_ring_push(&pairs, second) == DS_OK);
     struct pair peeked = pair_ring_peek(&pairs);
@@ -267,7 +267,7 @@ TEST(test_direct_runtime_api) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("ring_buffer tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_push_pop_and_peek);

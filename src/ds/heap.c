@@ -1,6 +1,6 @@
-#include <assert.h>
-
 #include "ds/heap.h"
+
+#include <assert.h>
 
 static void heap_swap(unsigned char *a, unsigned char *b, size_t elem_size) {
     for (size_t i = 0; i < elem_size; i++) {
@@ -38,8 +38,7 @@ static void heap_sift_down(ds_heap *heap, size_t index) {
         }
         size_t best = left;
         size_t right = left + 1;
-        if (right < len &&
-            heap->compare(data + right * elem_size, data + left * elem_size, heap->ctx) < 0) {
+        if (right < len && heap->compare(data + right * elem_size, data + left * elem_size, heap->ctx) < 0) {
             best = right;
         }
         if (heap->compare(data + best * elem_size, data + index * elem_size, heap->ctx) >= 0) {

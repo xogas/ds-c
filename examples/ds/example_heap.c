@@ -15,7 +15,7 @@ int main(void) {
     ds_heap heap;
     ds_heap_init(&heap, sizeof(int), int_compare, nullptr);
 
-    int values[] = {5, 1, 4, 2, 3};
+    int values[] = { 5, 1, 4, 2, 3 };
     for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
         if (ds_heap_push(&heap, &values[i]) != DS_OK) {
             ds_heap_free(&heap);

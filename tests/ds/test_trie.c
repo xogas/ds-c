@@ -128,10 +128,10 @@ TEST(test_prefixes_and_pruning) {
 TEST(test_byte_keys_and_long_key) {
     ds_trie trie;
     ds_trie_init(&trie, sizeof(int));
-    const unsigned char key1[] = {'a', 0, 'b'};
-    const unsigned char key2[] = {'a', 0, 'c'};
-    const unsigned char key3[] = {0, 255, 1};
-    int values[] = {11, 22, 33};
+    const unsigned char key1[] = { 'a', 0, 'b' };
+    const unsigned char key2[] = { 'a', 0, 'c' };
+    const unsigned char key3[] = { 0, 255, 1 };
+    int values[] = { 11, 22, 33 };
 
     CHECK(ds_trie_insert(&trie, key1, sizeof(key1), &values[0], nullptr) == DS_OK);
     CHECK(ds_trie_insert(&trie, key2, sizeof(key2), &values[1], nullptr) == DS_OK);
@@ -194,7 +194,7 @@ TEST(test_zero_size_values) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("trie tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_insert_find_replace);
