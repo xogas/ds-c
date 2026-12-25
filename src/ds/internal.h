@@ -1,6 +1,10 @@
 #ifndef DS_C_INTERNAL_H
 #define DS_C_INTERNAL_H
 
+#if !defined(__STDC_VERSION__) || __STDC_VERSION__ < 202311L
+#error "ds-c requires C23 or later"
+#endif
+
 #include <stdckdint.h>
 #include <stddef.h>
 #include <stdint.h>

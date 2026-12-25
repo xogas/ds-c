@@ -1,6 +1,10 @@
 #ifndef DS_C_TEST_COMMON_H
 #define DS_C_TEST_COMMON_H
 
+#if !defined(__STDC_VERSION__) || __STDC_VERSION__ < 202311L
+#error "ds-c tests require C23 or later"
+#endif
+
 #include <stddef.h>
 #include <stdio.h>
 
