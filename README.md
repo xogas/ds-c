@@ -15,6 +15,7 @@ make clean
 ```
 
 Pass `CI=1` to promote warnings to errors in every configuration.
+Format C sources with `clang-format` 23 or later using the repository `.clang-format`.
 
 The library has two layers:
 
