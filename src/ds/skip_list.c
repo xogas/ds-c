@@ -1,3 +1,5 @@
+#include "ds/skip_list.h"
+
 #include <assert.h>
 #include <stdckdint.h>
 #include <stddef.h>
@@ -5,39 +7,33 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds/skip_list.h"
+#include "internal.h"
 
 typedef struct ds_skip_list_node node;
 
 struct ds_skip_list_node {
     size_t level;
-    max_align_t alignment;
     unsigned char data[];
 };
 
-static_assert(
-    offsetof(struct ds_skip_list_node, data) % alignof(node *) == 0,
-    "skip list node data must be pointer aligned"
-);
-
-static node **skip_list_forward(node *item) {
-    return (node **)item->data;
+static node **skip_list_forward(const ds_skip_list *list, node *item) {
+    return (node **)((unsigned char *)item + list->forward_offset);
 }
 
-static unsigned char *skip_list_key(node *item) {
-    return item->data + item->level * sizeof(node *);
+static unsigned char *skip_list_key(const ds_skip_list *list, node *item) {
+    return (unsigned char *)item + list->key_offset;
 }
 
-static const unsigned char *skip_list_ckey(const node *item) {
-    return item->data + item->level * sizeof(node *);
+static const unsigned char *skip_list_ckey(const ds_skip_list *list, const node *item) {
+    return (const unsigned char *)item + list->key_offset;
 }
 
 static unsigned char *skip_list_value(const ds_skip_list *list, node *item) {
-    return skip_list_key(item) + list->key_size;
+    return (unsigned char *)item + list->value_offset;
 }
 
 static const unsigned char *skip_list_cvalue(const ds_skip_list *list, const node *item) {
-    return skip_list_ckey(item) + list->key_size;
+    return (const unsigned char *)item + list->value_offset;
 }
 
 static uint64_t skip_list_next_random(ds_skip_list *list) {
@@ -57,18 +53,13 @@ static size_t skip_list_random_level(ds_skip_list *list) {
     return level;
 }
 
-static ds_status skip_list_new_node(
-    ds_skip_list *list, size_t level, const void *key, const void *value, node **out
-) {
-    if (list->node_base_bytes == 0) {
-        return DS_ERR_OVERFLOW;
-    }
+static ds_status skip_list_new_node(ds_skip_list *list, size_t level, const void *key, const void *value, node **out) {
     size_t forward_bytes = 0;
     if (ckd_mul(&forward_bytes, level, sizeof(node *))) {
         return DS_ERR_OVERFLOW;
     }
     size_t node_bytes = 0;
-    if (ckd_add(&node_bytes, list->node_base_bytes, forward_bytes)) {
+    if (ckd_add(&node_bytes, list->forward_offset, forward_bytes)) {
         return DS_ERR_OVERFLOW;
     }
 
@@ -77,11 +68,11 @@ static ds_status skip_list_new_node(
         return DS_ERR_NOMEM;
     }
     new_node->level = level;
-    node **forward = skip_list_forward(new_node);
+    node **forward = skip_list_forward(list, new_node);
     for (size_t i = 0; i < level; i++) {
         forward[i] = nullptr;
     }
-    memcpy(skip_list_key(new_node), key, list->key_size);
+    memcpy(skip_list_key(list, new_node), key, list->key_size);
     if (list->value_size > 0) {
         memcpy(skip_list_value(list, new_node), value, list->value_size);
     }
@@ -94,10 +85,10 @@ static node *skip_list_find_ge(const ds_skip_list *list, const void *key, node *
     node *next = nullptr;
     for (size_t level = DS_SKIP_LIST_MAX_LEVEL; level > 0; level--) {
         size_t index = level - 1;
-        next = position != nullptr ? skip_list_forward(position)[index] : list->head[index];
-        while (next != nullptr && list->compare(skip_list_ckey(next), key, list->ctx) < 0) {
+        next = position != nullptr ? skip_list_forward(list, position)[index] : list->head[index];
+        while (next != nullptr && list->compare(skip_list_ckey(list, next), key, list->ctx) < 0) {
             position = next;
-            next = skip_list_forward(position)[index];
+            next = skip_list_forward(list, position)[index];
         }
         if (update != nullptr) {
             update[index] = position;
@@ -107,11 +98,7 @@ static node *skip_list_find_ge(const ds_skip_list *list, const void *key, node *
 }
 
 void ds_skip_list_init(
-    ds_skip_list *list,
-    size_t key_size,
-    size_t value_size,
-    ds_skip_list_compare_fn compare,
-    void *ctx
+    ds_skip_list *list, size_t key_size, size_t value_size, ds_skip_list_compare_fn compare, void *ctx
 ) {
     assert(list != nullptr);
     assert(key_size > 0);
@@ -127,19 +114,27 @@ void ds_skip_list_init(
     list->ctx = ctx;
     list->rng_state = UINT64_C(0x9e3779b97f4a7c15);
 
-    size_t node_base_bytes = 0;
-    if (ckd_add(&node_base_bytes, offsetof(node, data), key_size) ||
-        ckd_add(&node_base_bytes, node_base_bytes, value_size)) {
-        node_base_bytes = 0;
+    size_t cursor = offsetof(node, data);
+    size_t key_offset = 0;
+    size_t value_offset = 0;
+    size_t forward_offset = 0;
+    if (!ds_internal_layout_reserve(&cursor, alignof(max_align_t), key_size, &key_offset) ||
+        !ds_internal_layout_reserve(&cursor, alignof(max_align_t), value_size, &value_offset) ||
+        !ds_internal_layout_reserve(&cursor, alignof(node *), 0, &forward_offset)) {
+        key_offset = 0;
+        value_offset = 0;
+        forward_offset = 0;
     }
-    list->node_base_bytes = node_base_bytes;
+    list->key_offset = key_offset;
+    list->value_offset = value_offset;
+    list->forward_offset = forward_offset;
 }
 
 void ds_skip_list_clear(ds_skip_list *list) {
     assert(list != nullptr);
     node *current = list->head[0];
     while (current != nullptr) {
-        node *next = skip_list_forward(current)[0];
+        node *next = skip_list_forward(list, current)[0];
         free(current);
         current = next;
     }
@@ -152,7 +147,7 @@ void ds_skip_list_clear(ds_skip_list *list) {
 void ds_skip_list_free(ds_skip_list *list) {
     assert(list != nullptr);
     ds_skip_list_clear(list);
-    *list = (ds_skip_list){0};
+    *list = (ds_skip_list){ 0 };
 }
 
 size_t ds_skip_list_len(const ds_skip_list *list) {
@@ -165,19 +160,17 @@ bool ds_skip_list_is_empty(const ds_skip_list *list) {
     return list->len == 0;
 }
 
-ds_status ds_skip_list_insert(
-    ds_skip_list *list, const void *key, const void *value, bool *inserted
-) {
+ds_status ds_skip_list_insert(ds_skip_list *list, const void *key, const void *value, bool *inserted) {
     assert(list != nullptr);
     assert(key != nullptr);
     assert(value != nullptr || list->value_size == 0);
-    if (list->node_base_bytes == 0) {
+    if (list->forward_offset == 0) {
         return DS_ERR_OVERFLOW;
     }
 
     node *update[DS_SKIP_LIST_MAX_LEVEL];
     node *existing = skip_list_find_ge(list, key, update);
-    if (existing != nullptr && list->compare(skip_list_ckey(existing), key, list->ctx) == 0) {
+    if (existing != nullptr && list->compare(skip_list_ckey(list, existing), key, list->ctx) == 0) {
         if (list->value_size > 0) {
             memcpy(skip_list_value(list, existing), value, list->value_size);
         }
@@ -202,10 +195,10 @@ ds_status ds_skip_list_insert(
 
     for (size_t i = 0; i < level; i++) {
         node *previous = update[i];
-        node *next = previous != nullptr ? skip_list_forward(previous)[i] : list->head[i];
-        skip_list_forward(new_node)[i] = next;
+        node *next = previous != nullptr ? skip_list_forward(list, previous)[i] : list->head[i];
+        skip_list_forward(list, new_node)[i] = next;
         if (previous != nullptr) {
-            skip_list_forward(previous)[i] = new_node;
+            skip_list_forward(list, previous)[i] = new_node;
         } else {
             list->head[i] = new_node;
         }
@@ -223,7 +216,7 @@ bool ds_skip_list_find(const ds_skip_list *list, const void *key, void *out_valu
     assert(out_value != nullptr || list->value_size == 0);
 
     node *candidate = skip_list_find_ge(list, key, nullptr);
-    if (candidate == nullptr || list->compare(skip_list_ckey(candidate), key, list->ctx) != 0) {
+    if (candidate == nullptr || list->compare(skip_list_ckey(list, candidate), key, list->ctx) != 0) {
         return false;
     }
     if (list->value_size > 0) {
@@ -238,15 +231,15 @@ bool ds_skip_list_erase(ds_skip_list *list, const void *key) {
 
     node *update[DS_SKIP_LIST_MAX_LEVEL];
     node *target = skip_list_find_ge(list, key, update);
-    if (target == nullptr || list->compare(skip_list_ckey(target), key, list->ctx) != 0) {
+    if (target == nullptr || list->compare(skip_list_ckey(list, target), key, list->ctx) != 0) {
         return false;
     }
 
     for (size_t i = 0; i < target->level; i++) {
         node *previous = update[i];
-        node *next = skip_list_forward(target)[i];
+        node *next = skip_list_forward(list, target)[i];
         if (previous != nullptr) {
-            skip_list_forward(previous)[i] = next;
+            skip_list_forward(list, previous)[i] = next;
         } else {
             list->head[i] = next;
         }
@@ -257,18 +250,14 @@ bool ds_skip_list_erase(ds_skip_list *list, const void *key) {
 }
 
 bool ds_skip_list_for_each_range(
-    const ds_skip_list *list,
-    const void *lower,
-    const void *upper,
-    ds_skip_list_visit_fn visit,
-    void *ctx
+    const ds_skip_list *list, const void *lower, const void *upper, ds_skip_list_visit_fn visit, void *ctx
 ) {
     assert(list != nullptr);
     assert(visit != nullptr);
 
     node *current = lower != nullptr ? skip_list_find_ge(list, lower, nullptr) : list->head[0];
     while (current != nullptr) {
-        const void *key = skip_list_ckey(current);
+        const void *key = skip_list_ckey(list, current);
         if (upper != nullptr && list->compare(key, upper, list->ctx) >= 0) {
             return true;
         }
@@ -276,7 +265,7 @@ bool ds_skip_list_for_each_range(
         if (!visit(key, value, ctx)) {
             return false;
         }
-        current = skip_list_forward(current)[0];
+        current = skip_list_forward(list, current)[0];
     }
     return true;
 }

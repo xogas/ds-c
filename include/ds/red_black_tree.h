@@ -47,6 +47,7 @@ typedef struct ds_red_black_tree {
     size_t len;
     size_t key_size;
     size_t value_size;
+    size_t key_offset;
     size_t value_offset;
     size_t node_bytes;
     ds_red_black_tree_compare_fn compare;
@@ -55,11 +56,7 @@ typedef struct ds_red_black_tree {
 
 /* Init for key_size > 0, value_size >= 0, and a non-null compare callback. */
 void ds_red_black_tree_init(
-    ds_red_black_tree *tree,
-    size_t key_size,
-    size_t value_size,
-    ds_red_black_tree_compare_fn compare,
-    void *ctx
+    ds_red_black_tree *tree, size_t key_size, size_t value_size, ds_red_black_tree_compare_fn compare, void *ctx
 );
 
 /* Frees all nodes and zeroes tree; idempotent. */
@@ -72,9 +69,7 @@ size_t ds_red_black_tree_len(const ds_red_black_tree *tree);
 
 bool ds_red_black_tree_is_empty(const ds_red_black_tree *tree);
 
-ds_status ds_red_black_tree_insert(
-    ds_red_black_tree *tree, const void *key, const void *value, bool *inserted
-);
+ds_status ds_red_black_tree_insert(ds_red_black_tree *tree, const void *key, const void *value, bool *inserted);
 
 bool ds_red_black_tree_find(const ds_red_black_tree *tree, const void *key, void *out_value);
 

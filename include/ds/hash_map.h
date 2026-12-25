@@ -55,6 +55,7 @@ typedef struct ds_hash_map {
     size_t bucket_count;
     size_t key_size;
     size_t value_size;
+    size_t key_offset;
     size_t value_offset;
     size_t node_bytes;
     ds_hash_map_hash_fn hash;
@@ -64,12 +65,7 @@ typedef struct ds_hash_map {
 
 /* Init for key_size > 0, value_size >= 0, and non-null callbacks. */
 void ds_hash_map_init(
-    ds_hash_map *map,
-    size_t key_size,
-    size_t value_size,
-    ds_hash_map_hash_fn hash,
-    ds_hash_map_equal_fn equal,
-    void *ctx
+    ds_hash_map *map, size_t key_size, size_t value_size, ds_hash_map_hash_fn hash, ds_hash_map_equal_fn equal, void *ctx
 );
 
 /* Frees all entries and buckets and zeroes map; idempotent. */

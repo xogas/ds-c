@@ -68,6 +68,7 @@ typedef struct ds_bplus_tree {
     size_t max_children;
     size_t leaf_capacity;
     size_t internal_capacity;
+    size_t leaf_key_offset;
     size_t leaf_value_offset;
     size_t internal_min_offset;
     size_t leaf_node_bytes;
@@ -96,9 +97,7 @@ size_t ds_bplus_tree_len(const ds_bplus_tree *tree);
 
 bool ds_bplus_tree_is_empty(const ds_bplus_tree *tree);
 
-ds_status ds_bplus_tree_insert(
-    ds_bplus_tree *tree, const void *key, const void *value, bool *inserted
-);
+ds_status ds_bplus_tree_insert(ds_bplus_tree *tree, const void *key, const void *value, bool *inserted);
 
 bool ds_bplus_tree_find(const ds_bplus_tree *tree, const void *key, void *out_value);
 
@@ -107,11 +106,7 @@ bool ds_bplus_tree_erase(ds_bplus_tree *tree, const void *key);
 bool ds_bplus_tree_for_each(const ds_bplus_tree *tree, ds_bplus_tree_visit_fn visit, void *ctx);
 
 bool ds_bplus_tree_for_each_range(
-    const ds_bplus_tree *tree,
-    const void *lower,
-    const void *upper,
-    ds_bplus_tree_visit_fn visit,
-    void *ctx
+    const ds_bplus_tree *tree, const void *lower, const void *upper, ds_bplus_tree_visit_fn visit, void *ctx
 );
 
 #endif /* DS_C_BPLUS_TREE_H */

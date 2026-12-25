@@ -30,6 +30,7 @@
 typedef struct ds_list {
     ds_intrusive_list base;
     size_t elem_size;
+    size_t payload_offset;
     size_t node_bytes;
 } ds_list;
 
@@ -69,43 +70,41 @@ void ds_list_clear(ds_list *list);
  * type; pop and peek functions write through an out pointer of the element
  * type and return false when empty. Wrappers inherit the runtime contract.
  */
-#define DS_LIST_DEFINE(name, type)                                                                 \
-    typedef typeof_unqual(type) name##_elem;                                                       \
-    typedef struct name {                                                                          \
-        ds_list base;                                                                              \
-    } name;                                                                                        \
-    static inline void name##_init(name *list) {                                                   \
-        ds_list_init(&list->base, sizeof(name##_elem));                                            \
-    }                                                                                              \
-    static inline void name##_free(name *list) {                                                   \
-        ds_list_free(&list->base);                                                                 \
-    }                                                                                              \
-    static inline size_t name##_len(const name *list) {                                            \
-        return ds_list_len(&list->base);                                                           \
-    }                                                                                              \
-    static inline ds_status name##_push_front(name *list, name##_elem value) {                     \
-        return ds_list_push_front(&list->base, &value);                                            \
-    }                                                                                              \
-    static inline ds_status name##_push_back(name *list, name##_elem value) {                      \
-        return ds_list_push_back(&list->base, &value);                                             \
-    }                                                                                              \
-    static inline bool name##_pop_front(name *list, name##_elem *out) {                            \
-        return ds_list_pop_front(&list->base, out);                                                \
-    }                                                                                              \
-    static inline bool name##_pop_back(name *list, name##_elem *out) {                             \
-        return ds_list_pop_back(&list->base, out);                                                 \
-    }                                                                                              \
-    static inline bool name##_peek_front(const name *list, name##_elem *out) {                     \
-        return ds_list_peek_front(&list->base, out);                                               \
-    }                                                                                              \
-    static inline bool name##_peek_back(const name *list, name##_elem *out) {                      \
-        return ds_list_peek_back(&list->base, out);                                                \
-    }                                                                                              \
-    static inline void name##_clear(name *list) {                                                  \
-        ds_list_clear(&list->base);                                                                \
-    }                                                                                              \
-    static_assert(                                                                                 \
-        alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t" \
-    )
+#define DS_LIST_DEFINE(name, type)                                             \
+    typedef typeof_unqual(type) name##_elem;                                   \
+    typedef struct name {                                                      \
+        ds_list base;                                                          \
+    } name;                                                                    \
+    static inline void name##_init(name *list) {                               \
+        ds_list_init(&list->base, sizeof(name##_elem));                        \
+    }                                                                          \
+    static inline void name##_free(name *list) {                               \
+        ds_list_free(&list->base);                                             \
+    }                                                                          \
+    static inline size_t name##_len(const name *list) {                        \
+        return ds_list_len(&list->base);                                       \
+    }                                                                          \
+    static inline ds_status name##_push_front(name *list, name##_elem value) { \
+        return ds_list_push_front(&list->base, &value);                        \
+    }                                                                          \
+    static inline ds_status name##_push_back(name *list, name##_elem value) {  \
+        return ds_list_push_back(&list->base, &value);                         \
+    }                                                                          \
+    static inline bool name##_pop_front(name *list, name##_elem *out) {        \
+        return ds_list_pop_front(&list->base, out);                            \
+    }                                                                          \
+    static inline bool name##_pop_back(name *list, name##_elem *out) {         \
+        return ds_list_pop_back(&list->base, out);                             \
+    }                                                                          \
+    static inline bool name##_peek_front(const name *list, name##_elem *out) { \
+        return ds_list_peek_front(&list->base, out);                           \
+    }                                                                          \
+    static inline bool name##_peek_back(const name *list, name##_elem *out) {  \
+        return ds_list_peek_back(&list->base, out);                            \
+    }                                                                          \
+    static inline void name##_clear(name *list) {                              \
+        ds_list_clear(&list->base);                                            \
+    }                                                                          \
+    static_assert(alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t")
 
 #endif /* DS_C_LIST_H */

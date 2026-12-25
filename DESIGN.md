@@ -8,6 +8,7 @@
 - Resources referenced by elements remain caller-owned.
 - Storage uses malloc, realloc, and free directly. Failures return ds_status and leave the object unchanged. There is no allocator abstraction.
 - Generic containers expose runtime byte APIs; typed handle macros wrap them where defined.
+- Inline node layouts are computed by shared internal helpers that use checked arithmetic and align each key and value section up to alignof(max_align_t).
 - Abstract data structures compose concrete containers rather than duplicating storage; dependencies are acyclic.
 
 ## Tradeoffs
@@ -17,6 +18,6 @@
 
 ## C23 Usage
 
-- nullptr, bool as a keyword, static_assert, and typeof_unqual in typed-container macros.
+- nullptr, bool as a keyword, alignas, alignof, static_assert, and typeof_unqual in typed-container macros.
 - Checked arithmetic from `<stdckdint.h>` (ckd_add, ckd_mul).
 - C23 only; GCC strict build; no GNU extensions.

@@ -1,10 +1,11 @@
+#include "ds/open_hash_map.h"
+
 #include <assert.h>
 #include <stdckdint.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds/open_hash_map.h"
 #include "internal.h"
 #include "status.h"
 
@@ -24,38 +25,30 @@ struct open_hash_map_meta {
 };
 
 static_assert(
-    alignof(struct open_hash_map_meta) <= alignof(max_align_t),
-    "open hash map metadata alignment exceeds max_align_t"
+    alignof(struct open_hash_map_meta) <= alignof(max_align_t), "open hash map metadata alignment exceeds max_align_t"
 );
 
 static bool open_hash_map_layout(
     size_t key_size, size_t value_size, size_t *key_offset, size_t *value_offset, size_t *slot_bytes
 ) {
     const size_t alignment = alignof(max_align_t);
+    size_t cursor = sizeof(struct open_hash_map_meta);
     size_t key_start = 0;
-    if (!ds_internal_align_up(sizeof(struct open_hash_map_meta), alignment, &key_start)) {
-        return false;
-    }
-    size_t rounded_key = 0;
-    if (!ds_internal_align_up(key_size, alignment, &rounded_key)) {
+    if (!ds_internal_layout_reserve(&cursor, alignment, key_size, &key_start)) {
         return false;
     }
     size_t value_start = 0;
-    if (ckd_add(&value_start, key_start, rounded_key)) {
+    if (!ds_internal_layout_reserve(&cursor, alignment, value_size, &value_start)) {
         return false;
     }
-    size_t total = 0;
-    if (ckd_add(&total, value_start, value_size)) {
-        return false;
-    }
-    size_t rounded_total = 0;
-    if (!ds_internal_align_up(total, alignment, &rounded_total)) {
+    size_t slot_end = 0;
+    if (!ds_internal_layout_reserve(&cursor, alignment, 0, &slot_end)) {
         return false;
     }
 
     *key_offset = key_start;
     *value_offset = value_start;
-    *slot_bytes = rounded_total;
+    *slot_bytes = slot_end;
     return true;
 }
 
@@ -97,8 +90,7 @@ static ds_status open_hash_map_rehash(ds_open_hash_map *map, size_t new_cap) {
     }
 
     for (size_t i = 0; i < new_cap; i++) {
-        struct open_hash_map_meta *meta =
-            (struct open_hash_map_meta *)(new_slots + i * map->slot_bytes);
+        struct open_hash_map_meta *meta = (struct open_hash_map_meta *)(new_slots + i * map->slot_bytes);
         meta->hash = 0;
         meta->state = OPEN_HASH_MAP_EMPTY;
     }
@@ -134,9 +126,7 @@ static ds_status open_hash_map_rehash(ds_open_hash_map *map, size_t new_cap) {
     return DS_OK;
 }
 
-static bool open_hash_map_lookup(
-    const ds_open_hash_map *map, const void *key, size_t hash, size_t *out_index
-) {
+static bool open_hash_map_lookup(const ds_open_hash_map *map, const void *key, size_t hash, size_t *out_index) {
     assert(map->cap > 0);
     size_t index = hash % map->cap;
     for (size_t step = 0; step < map->cap; step++) {
@@ -194,7 +184,7 @@ void ds_open_hash_map_init(
 void ds_open_hash_map_free(ds_open_hash_map *map) {
     assert(map != nullptr);
     free(map->slots);
-    *map = (ds_open_hash_map){0};
+    *map = (ds_open_hash_map){ 0 };
 }
 
 void ds_open_hash_map_clear(ds_open_hash_map *map) {
@@ -225,9 +215,7 @@ size_t ds_open_hash_map_capacity(const ds_open_hash_map *map) {
     return map->cap;
 }
 
-ds_status ds_open_hash_map_insert(
-    ds_open_hash_map *map, const void *key, const void *value, bool *inserted
-) {
+ds_status ds_open_hash_map_insert(ds_open_hash_map *map, const void *key, const void *value, bool *inserted) {
     assert(map != nullptr);
     assert(key != nullptr);
     assert(value != nullptr || map->value_size == 0);

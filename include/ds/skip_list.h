@@ -63,7 +63,9 @@ typedef struct ds_skip_list {
     size_t len;
     size_t key_size;
     size_t value_size;
-    size_t node_base_bytes;
+    size_t key_offset;
+    size_t value_offset;
+    size_t forward_offset;
     ds_skip_list_compare_fn compare;
     void *ctx;
     uint64_t rng_state;
@@ -71,11 +73,7 @@ typedef struct ds_skip_list {
 
 /* Init for key_size > 0, value_size >= 0, and a non-null compare callback. */
 void ds_skip_list_init(
-    ds_skip_list *list,
-    size_t key_size,
-    size_t value_size,
-    ds_skip_list_compare_fn compare,
-    void *ctx
+    ds_skip_list *list, size_t key_size, size_t value_size, ds_skip_list_compare_fn compare, void *ctx
 );
 
 /* Frees all nodes and zeroes list; idempotent. */
@@ -88,9 +86,7 @@ size_t ds_skip_list_len(const ds_skip_list *list);
 
 bool ds_skip_list_is_empty(const ds_skip_list *list);
 
-ds_status ds_skip_list_insert(
-    ds_skip_list *list, const void *key, const void *value, bool *inserted
-);
+ds_status ds_skip_list_insert(ds_skip_list *list, const void *key, const void *value, bool *inserted);
 
 bool ds_skip_list_find(const ds_skip_list *list, const void *key, void *out_value);
 
@@ -99,11 +95,7 @@ bool ds_skip_list_erase(ds_skip_list *list, const void *key);
 bool ds_skip_list_for_each(const ds_skip_list *list, ds_skip_list_visit_fn visit, void *ctx);
 
 bool ds_skip_list_for_each_range(
-    const ds_skip_list *list,
-    const void *lower,
-    const void *upper,
-    ds_skip_list_visit_fn visit,
-    void *ctx
+    const ds_skip_list *list, const void *lower, const void *upper, ds_skip_list_visit_fn visit, void *ctx
 );
 
 #endif /* DS_C_SKIP_LIST_H */

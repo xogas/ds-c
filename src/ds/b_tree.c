@@ -1,10 +1,12 @@
+#include "ds/b_tree.h"
+
 #include <assert.h>
 #include <stdckdint.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds/b_tree.h"
+#include "internal.h"
 
 typedef struct ds_b_tree_node bt_node;
 
@@ -12,13 +14,11 @@ struct ds_b_tree_node {
     bt_node *parent;
     size_t count;
     bool is_leaf;
-    max_align_t alignment;
-    unsigned char data[];
+    alignas(alignof(bt_node *)) unsigned char data[];
 };
 
 static_assert(
-    offsetof(struct ds_b_tree_node, data) % alignof(bt_node *) == 0,
-    "b-tree node data must be pointer aligned"
+    offsetof(struct ds_b_tree_node, data) % alignof(bt_node *) == 0, "b-tree node child array must be pointer aligned"
 );
 
 enum {
@@ -34,19 +34,19 @@ static bt_node *const *bt_cchildren(const bt_node *node) {
 }
 
 static unsigned char *bt_key(const ds_b_tree *tree, bt_node *node, size_t index) {
-    return node->data + tree->key_offset + index * tree->key_size;
+    return (unsigned char *)node + tree->key_offset + index * tree->key_size;
 }
 
 static const unsigned char *bt_ckey(const ds_b_tree *tree, const bt_node *node, size_t index) {
-    return node->data + tree->key_offset + index * tree->key_size;
+    return (const unsigned char *)node + tree->key_offset + index * tree->key_size;
 }
 
 static unsigned char *bt_value(const ds_b_tree *tree, bt_node *node, size_t index) {
-    return node->data + tree->value_offset + index * tree->value_size;
+    return (unsigned char *)node + tree->value_offset + index * tree->value_size;
 }
 
 static const unsigned char *bt_cvalue(const ds_b_tree *tree, const bt_node *node, size_t index) {
-    return node->data + tree->value_offset + index * tree->value_size;
+    return (const unsigned char *)node + tree->value_offset + index * tree->value_size;
 }
 
 static bt_node *bt_alloc_node(const ds_b_tree *tree, bool is_leaf) {
@@ -74,9 +74,7 @@ static size_t bt_child_index(const bt_node *parent, const bt_node *child) {
     return 0;
 }
 
-static size_t bt_node_lower_bound(
-    const ds_b_tree *tree, const bt_node *node, const void *key, bool *found
-) {
+static size_t bt_node_lower_bound(const ds_b_tree *tree, const bt_node *node, const void *key, bool *found) {
     size_t lo = 0;
     size_t hi = node->count;
     while (lo < hi) {
@@ -88,8 +86,7 @@ static size_t bt_node_lower_bound(
             hi = mid;
         }
     }
-    *found = lo < node->count
-        && tree->compare(bt_ckey(tree, node, lo), key, tree->ctx) == 0;
+    *found = lo < node->count && tree->compare(bt_ckey(tree, node, lo), key, tree->ctx) == 0;
     return lo;
 }
 
@@ -123,11 +120,7 @@ static void bt_split_root(ds_b_tree *tree, bt_node *node, bt_node *new_root, bt_
 
     memcpy(bt_key(tree, right, 0), bt_ckey(tree, node, mid + 1), right_count * tree->key_size);
     if (tree->value_size > 0) {
-        memcpy(
-            bt_value(tree, right, 0),
-            bt_cvalue(tree, node, mid + 1),
-            right_count * tree->value_size
-        );
+        memcpy(bt_value(tree, right, 0), bt_cvalue(tree, node, mid + 1), right_count * tree->value_size);
     }
     if (!node->is_leaf) {
         bt_node **node_children = bt_children(node);
@@ -154,24 +147,16 @@ static void bt_split_root(ds_b_tree *tree, bt_node *node, bt_node *new_root, bt_
     tree->root = new_root;
 }
 
-static void bt_split_child(
-    ds_b_tree *tree, bt_node *parent, size_t index, bt_node *child, bt_node *right
-) {
+static void bt_split_child(ds_b_tree *tree, bt_node *parent, size_t index, bt_node *child, bt_node *right) {
     size_t mid = tree->min_keys;
     size_t right_count = tree->max_keys - mid - 1;
     size_t parent_count = parent->count;
     bt_node **parent_children = bt_children(parent);
 
-    memmove(
-        bt_key(tree, parent, index + 1),
-        bt_key(tree, parent, index),
-        (parent_count - index) * tree->key_size
-    );
+    memmove(bt_key(tree, parent, index + 1), bt_key(tree, parent, index), (parent_count - index) * tree->key_size);
     if (tree->value_size > 0) {
         memmove(
-            bt_value(tree, parent, index + 1),
-            bt_value(tree, parent, index),
-            (parent_count - index) * tree->value_size
+            bt_value(tree, parent, index + 1), bt_value(tree, parent, index), (parent_count - index) * tree->value_size
         );
     }
     memcpy(bt_key(tree, parent, index), bt_ckey(tree, child, mid), tree->key_size);
@@ -181,11 +166,7 @@ static void bt_split_child(
 
     memcpy(bt_key(tree, right, 0), bt_ckey(tree, child, mid + 1), right_count * tree->key_size);
     if (tree->value_size > 0) {
-        memcpy(
-            bt_value(tree, right, 0),
-            bt_cvalue(tree, child, mid + 1),
-            right_count * tree->value_size
-        );
+        memcpy(bt_value(tree, right, 0), bt_cvalue(tree, child, mid + 1), right_count * tree->value_size);
     }
     if (!child->is_leaf) {
         bt_node **child_children = bt_children(child);
@@ -202,22 +183,13 @@ static void bt_split_child(
     right->is_leaf = child->is_leaf;
     right->parent = parent;
 
-    memmove(
-        parent_children + index + 2,
-        parent_children + index + 1,
-        (parent_count - index) * sizeof(bt_node *)
-    );
+    memmove(parent_children + index + 2, parent_children + index + 1, (parent_count - index) * sizeof(bt_node *));
     parent_children[index + 1] = right;
     parent->count = parent_count + 1;
 }
 
 void ds_b_tree_init(
-    ds_b_tree *tree,
-    size_t key_size,
-    size_t value_size,
-    size_t min_degree,
-    ds_b_tree_compare_fn compare,
-    void *ctx
+    ds_b_tree *tree, size_t key_size, size_t value_size, size_t min_degree, ds_b_tree_compare_fn compare, void *ctx
 ) {
     assert(tree != nullptr);
     assert(key_size > 0);
@@ -255,29 +227,28 @@ void ds_b_tree_init(
     if (ckd_mul(&value_bytes, max_keys, value_size)) {
         return;
     }
+    size_t cursor = offsetof(struct ds_b_tree_node, data);
+    if (!ds_internal_layout_reserve(&cursor, alignof(bt_node *), children_bytes, nullptr)) {
+        return;
+    }
+    size_t key_offset = 0;
+    if (!ds_internal_layout_reserve(&cursor, alignof(max_align_t), key_bytes, &key_offset)) {
+        return;
+    }
     size_t value_offset = 0;
-    if (ckd_add(&value_offset, children_bytes, key_bytes)) {
-        return;
-    }
-    size_t node_bytes = 0;
-    if (ckd_add(&node_bytes, offsetof(bt_node, data), value_offset)) {
-        return;
-    }
-    if (ckd_add(&node_bytes, node_bytes, value_bytes)) {
+    if (!ds_internal_layout_reserve(&cursor, alignof(max_align_t), value_bytes, &value_offset)) {
         return;
     }
 
     tree->max_keys = max_keys;
     tree->max_children = max_children;
     tree->min_keys = min_degree - 1;
-    tree->key_offset = children_bytes;
+    tree->key_offset = key_offset;
     tree->value_offset = value_offset;
-    tree->node_bytes = node_bytes;
+    tree->node_bytes = cursor;
 }
 
-ds_status ds_b_tree_insert(
-    ds_b_tree *tree, const void *key, const void *value, bool *inserted
-) {
+ds_status ds_b_tree_insert(ds_b_tree *tree, const void *key, const void *value, bool *inserted) {
     assert(tree != nullptr);
     assert(key != nullptr);
     assert(value != nullptr || tree->value_size == 0);
@@ -384,11 +355,7 @@ ds_status ds_b_tree_insert(
     bool found = false;
     size_t position = bt_node_lower_bound(tree, node, key, &found);
     assert(!found);
-    memmove(
-        bt_key(tree, node, position + 1),
-        bt_key(tree, node, position),
-        (node->count - position) * tree->key_size
-    );
+    memmove(bt_key(tree, node, position + 1), bt_key(tree, node, position), (node->count - position) * tree->key_size);
     if (tree->value_size > 0) {
         memmove(
             bt_value(tree, node, position + 1),
@@ -427,24 +394,14 @@ bool ds_b_tree_find(const ds_b_tree *tree, const void *key, void *out_value) {
 
 static void bt_remove_key(ds_b_tree *tree, bt_node *node, size_t index) {
     size_t count = node->count;
-    memmove(
-        bt_key(tree, node, index),
-        bt_ckey(tree, node, index + 1),
-        (count - index - 1) * tree->key_size
-    );
+    memmove(bt_key(tree, node, index), bt_ckey(tree, node, index + 1), (count - index - 1) * tree->key_size);
     if (tree->value_size > 0) {
-        memmove(
-            bt_value(tree, node, index),
-            bt_cvalue(tree, node, index + 1),
-            (count - index - 1) * tree->value_size
-        );
+        memmove(bt_value(tree, node, index), bt_cvalue(tree, node, index + 1), (count - index - 1) * tree->value_size);
     }
     node->count = count - 1;
 }
 
-static void bt_borrow_left(
-    ds_b_tree *tree, bt_node *parent, size_t index, bt_node *node, bt_node *left
-) {
+static void bt_borrow_left(ds_b_tree *tree, bt_node *parent, size_t index, bt_node *node, bt_node *left) {
     size_t count = node->count;
     memmove(bt_key(tree, node, 1), bt_key(tree, node, 0), count * tree->key_size);
     if (tree->value_size > 0) {
@@ -466,19 +423,13 @@ static void bt_borrow_left(
     }
     memcpy(bt_key(tree, parent, index - 1), bt_ckey(tree, left, left->count - 1), tree->key_size);
     if (tree->value_size > 0) {
-        memcpy(
-            bt_value(tree, parent, index - 1),
-            bt_cvalue(tree, left, left->count - 1),
-            tree->value_size
-        );
+        memcpy(bt_value(tree, parent, index - 1), bt_cvalue(tree, left, left->count - 1), tree->value_size);
     }
     left->count--;
     node->count = count + 1;
 }
 
-static void bt_borrow_right(
-    ds_b_tree *tree, bt_node *parent, size_t index, bt_node *node, bt_node *right
-) {
+static void bt_borrow_right(ds_b_tree *tree, bt_node *parent, size_t index, bt_node *node, bt_node *right) {
     size_t count = node->count;
     memcpy(bt_key(tree, node, count), bt_ckey(tree, parent, index), tree->key_size);
     if (tree->value_size > 0) {
@@ -496,11 +447,7 @@ static void bt_borrow_right(
     }
     memmove(bt_key(tree, right, 0), bt_ckey(tree, right, 1), (right->count - 1) * tree->key_size);
     if (tree->value_size > 0) {
-        memmove(
-            bt_value(tree, right, 0),
-            bt_cvalue(tree, right, 1),
-            (right->count - 1) * tree->value_size
-        );
+        memmove(bt_value(tree, right, 0), bt_cvalue(tree, right, 1), (right->count - 1) * tree->value_size);
     }
     if (!right->is_leaf) {
         bt_node **right_children = bt_children(right);
@@ -510,114 +457,64 @@ static void bt_borrow_right(
     node->count = count + 1;
 }
 
-static void bt_merge_left(
-    ds_b_tree *tree, bt_node *parent, size_t index, bt_node *left, bt_node *node
-) {
+static void bt_merge_left(ds_b_tree *tree, bt_node *parent, size_t index, bt_node *left, bt_node *node) {
     size_t left_count = left->count;
     size_t node_count = node->count;
     size_t parent_count = parent->count;
 
     memcpy(bt_key(tree, left, left_count), bt_ckey(tree, parent, index - 1), tree->key_size);
     if (tree->value_size > 0) {
-        memcpy(
-            bt_value(tree, left, left_count),
-            bt_cvalue(tree, parent, index - 1),
-            tree->value_size
-        );
+        memcpy(bt_value(tree, left, left_count), bt_cvalue(tree, parent, index - 1), tree->value_size);
     }
-    memcpy(
-        bt_key(tree, left, left_count + 1),
-        bt_ckey(tree, node, 0),
-        node_count * tree->key_size
-    );
+    memcpy(bt_key(tree, left, left_count + 1), bt_ckey(tree, node, 0), node_count * tree->key_size);
     if (tree->value_size > 0) {
-        memcpy(
-            bt_value(tree, left, left_count + 1),
-            bt_cvalue(tree, node, 0),
-            node_count * tree->value_size
-        );
+        memcpy(bt_value(tree, left, left_count + 1), bt_cvalue(tree, node, 0), node_count * tree->value_size);
     }
     if (!left->is_leaf) {
         bt_node **left_children = bt_children(left);
         bt_node **node_children = bt_children(node);
-        memcpy(
-            left_children + left_count + 1,
-            node_children,
-            (node_count + 1) * sizeof(bt_node *)
-        );
+        memcpy(left_children + left_count + 1, node_children, (node_count + 1) * sizeof(bt_node *));
         for (size_t i = 0; i < node_count + 1; i++) {
             left_children[left_count + 1 + i]->parent = left;
         }
     }
     left->count = left_count + 1 + node_count;
 
-    memmove(
-        bt_key(tree, parent, index - 1),
-        bt_key(tree, parent, index),
-        (parent_count - index) * tree->key_size
-    );
+    memmove(bt_key(tree, parent, index - 1), bt_key(tree, parent, index), (parent_count - index) * tree->key_size);
     if (tree->value_size > 0) {
         memmove(
-            bt_value(tree, parent, index - 1),
-            bt_value(tree, parent, index),
-            (parent_count - index) * tree->value_size
+            bt_value(tree, parent, index - 1), bt_value(tree, parent, index), (parent_count - index) * tree->value_size
         );
     }
-    memmove(
-        bt_children(parent) + index,
-        bt_children(parent) + index + 1,
-        (parent_count - index) * sizeof(bt_node *)
-    );
+    memmove(bt_children(parent) + index, bt_children(parent) + index + 1, (parent_count - index) * sizeof(bt_node *));
     parent->count = parent_count - 1;
     free(node);
 }
 
-static void bt_merge_right(
-    ds_b_tree *tree, bt_node *parent, size_t index, bt_node *node, bt_node *right
-) {
+static void bt_merge_right(ds_b_tree *tree, bt_node *parent, size_t index, bt_node *node, bt_node *right) {
     size_t node_count = node->count;
     size_t right_count = right->count;
     size_t parent_count = parent->count;
 
     memcpy(bt_key(tree, node, node_count), bt_ckey(tree, parent, index), tree->key_size);
     if (tree->value_size > 0) {
-        memcpy(
-            bt_value(tree, node, node_count),
-            bt_cvalue(tree, parent, index),
-            tree->value_size
-        );
+        memcpy(bt_value(tree, node, node_count), bt_cvalue(tree, parent, index), tree->value_size);
     }
-    memcpy(
-        bt_key(tree, node, node_count + 1),
-        bt_ckey(tree, right, 0),
-        right_count * tree->key_size
-    );
+    memcpy(bt_key(tree, node, node_count + 1), bt_ckey(tree, right, 0), right_count * tree->key_size);
     if (tree->value_size > 0) {
-        memcpy(
-            bt_value(tree, node, node_count + 1),
-            bt_cvalue(tree, right, 0),
-            right_count * tree->value_size
-        );
+        memcpy(bt_value(tree, node, node_count + 1), bt_cvalue(tree, right, 0), right_count * tree->value_size);
     }
     if (!node->is_leaf) {
         bt_node **node_children = bt_children(node);
         bt_node **right_children = bt_children(right);
-        memcpy(
-            node_children + node_count + 1,
-            right_children,
-            (right_count + 1) * sizeof(bt_node *)
-        );
+        memcpy(node_children + node_count + 1, right_children, (right_count + 1) * sizeof(bt_node *));
         for (size_t i = 0; i < right_count + 1; i++) {
             node_children[node_count + 1 + i]->parent = node;
         }
     }
     node->count = node_count + 1 + right_count;
 
-    memmove(
-        bt_key(tree, parent, index),
-        bt_ckey(tree, parent, index + 1),
-        (parent_count - index - 1) * tree->key_size
-    );
+    memmove(bt_key(tree, parent, index), bt_ckey(tree, parent, index + 1), (parent_count - index - 1) * tree->key_size);
     if (tree->value_size > 0) {
         memmove(
             bt_value(tree, parent, index),
@@ -626,9 +523,7 @@ static void bt_merge_right(
         );
     }
     memmove(
-        bt_children(parent) + index + 1,
-        bt_children(parent) + index + 2,
-        (parent_count - index - 1) * sizeof(bt_node *)
+        bt_children(parent) + index + 1, bt_children(parent) + index + 2, (parent_count - index - 1) * sizeof(bt_node *)
     );
     parent->count = parent_count - 1;
     free(right);
@@ -712,23 +607,14 @@ bool ds_b_tree_erase(ds_b_tree *tree, const void *key) {
     size_t predecessor_index = predecessor->count - 1;
     memcpy(bt_key(tree, node, index), bt_ckey(tree, predecessor, predecessor_index), tree->key_size);
     if (tree->value_size > 0) {
-        memcpy(
-            bt_value(tree, node, index),
-            bt_cvalue(tree, predecessor, predecessor_index),
-            tree->value_size
-        );
+        memcpy(bt_value(tree, node, index), bt_cvalue(tree, predecessor, predecessor_index), tree->value_size);
     }
     bt_delete_leaf_entry(tree, predecessor, predecessor_index);
     return true;
 }
 
 static bool bt_visit_range(
-    const ds_b_tree *tree,
-    const bt_node *node,
-    const void *lower,
-    const void *upper,
-    ds_b_tree_visit_fn visit,
-    void *ctx
+    const ds_b_tree *tree, const bt_node *node, const void *lower, const void *upper, ds_b_tree_visit_fn visit, void *ctx
 ) {
     size_t count = node->count;
     if (node->is_leaf) {
@@ -763,8 +649,7 @@ static bool bt_visit_range(
                 child_may_intersect = false;
             }
         }
-        if (child_may_intersect
-            && !bt_visit_range(tree, children[i], lower, upper, visit, ctx)) {
+        if (child_may_intersect && !bt_visit_range(tree, children[i], lower, upper, visit, ctx)) {
             return false;
         }
         if (i < count) {
@@ -785,11 +670,7 @@ static bool bt_visit_range(
 }
 
 bool ds_b_tree_for_each_range(
-    const ds_b_tree *tree,
-    const void *lower,
-    const void *upper,
-    ds_b_tree_visit_fn visit,
-    void *ctx
+    const ds_b_tree *tree, const void *lower, const void *upper, ds_b_tree_visit_fn visit, void *ctx
 ) {
     assert(tree != nullptr);
     assert(visit != nullptr);
@@ -799,9 +680,7 @@ bool ds_b_tree_for_each_range(
     return bt_visit_range(tree, tree->root, lower, upper, visit, ctx);
 }
 
-bool ds_b_tree_for_each(
-    const ds_b_tree *tree, ds_b_tree_visit_fn visit, void *ctx
-) {
+bool ds_b_tree_for_each(const ds_b_tree *tree, ds_b_tree_visit_fn visit, void *ctx) {
     return ds_b_tree_for_each_range(tree, nullptr, nullptr, visit, ctx);
 }
 
@@ -827,7 +706,7 @@ void ds_b_tree_clear(ds_b_tree *tree) {
 void ds_b_tree_free(ds_b_tree *tree) {
     assert(tree != nullptr);
     ds_b_tree_clear(tree);
-    *tree = (ds_b_tree){0};
+    *tree = (ds_b_tree){ 0 };
 }
 
 size_t ds_b_tree_len(const ds_b_tree *tree) {

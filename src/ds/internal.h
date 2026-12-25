@@ -27,9 +27,7 @@ static inline size_t ds_internal_capacity_limit(size_t elem_size) {
  * when cap is 0, doubles until reaching min_cap, and stops at max_cap;
  * falls back to min_cap when doubling would overflow or pass max_cap.
  * initial and min_cap must not exceed max_cap. */
-static inline size_t ds_internal_grow_capacity(
-    size_t cap, size_t initial, size_t min_cap, size_t max_cap
-) {
+static inline size_t ds_internal_grow_capacity(size_t cap, size_t initial, size_t min_cap, size_t max_cap) {
     size_t new_cap = cap == 0 ? initial : cap;
     if (new_cap > max_cap) {
         new_cap = max_cap;
@@ -56,6 +54,28 @@ static inline bool ds_internal_align_up(size_t value, size_t alignment, size_t *
         return false;
     }
     *out = sum - (sum % alignment);
+    return true;
+}
+
+/*
+ * Reserves a section of size bytes aligned to alignment in a node layout.
+ * *cursor is the current end of the layout. On success it advances past the
+ * section and *start, when non-null, receives the section's offset. On
+ * failure the outputs are unchanged.
+ */
+static inline bool ds_internal_layout_reserve(size_t *cursor, size_t alignment, size_t size, size_t *start) {
+    size_t aligned = 0;
+    if (!ds_internal_align_up(*cursor, alignment, &aligned)) {
+        return false;
+    }
+    size_t end = 0;
+    if (ckd_add(&end, aligned, size)) {
+        return false;
+    }
+    *cursor = end;
+    if (start != nullptr) {
+        *start = aligned;
+    }
     return true;
 }
 

@@ -1,14 +1,13 @@
+#include "ds/list.h"
+
 #include <assert.h>
-#include <stdckdint.h>
-#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds/list.h"
+#include "internal.h"
 
 typedef struct list_node {
     ds_intrusive_list_node link;
-    unsigned char data[];
 } list_node;
 
 void ds_list_init(ds_list *list, size_t elem_size) {
@@ -17,17 +16,20 @@ void ds_list_init(ds_list *list, size_t elem_size) {
 
     ds_intrusive_list_init(&list->base);
     list->elem_size = elem_size;
+    list->payload_offset = 0;
     list->node_bytes = 0;
-    size_t node_bytes = 0;
-    if (!ckd_add(&node_bytes, offsetof(list_node, data), elem_size)) {
-        list->node_bytes = node_bytes;
+    size_t cursor = sizeof(list_node);
+    size_t payload_offset = 0;
+    if (ds_internal_layout_reserve(&cursor, alignof(max_align_t), elem_size, &payload_offset)) {
+        list->payload_offset = payload_offset;
+        list->node_bytes = cursor;
     }
 }
 
 void ds_list_free(ds_list *list) {
     assert(list != nullptr);
     ds_list_clear(list);
-    *list = (ds_list){0};
+    *list = (ds_list){ 0 };
 }
 
 size_t ds_list_len(const ds_list *list) {
@@ -47,7 +49,7 @@ static ds_status list_push(ds_list *list, const void *value, bool front) {
         return DS_ERR_NOMEM;
     }
     ds_intrusive_list_node_init(&node->link);
-    memcpy(node->data, value, list->elem_size);
+    memcpy((unsigned char *)node + list->payload_offset, value, list->elem_size);
     if (front) {
         ds_intrusive_list_push_front(&list->base, &node->link);
     } else {
@@ -73,7 +75,7 @@ static bool list_pop(ds_list *list, void *out, bool front) {
 
     ds_intrusive_list_node *link = front ? list->base.head.next : list->base.head.prev;
     list_node *node = DS_INTRUSIVE_LIST_ENTRY(link, list_node, link);
-    memcpy(out, node->data, list->elem_size);
+    memcpy(out, (const unsigned char *)node + list->payload_offset, list->elem_size);
     ds_intrusive_list_remove(&list->base, link);
     free(node);
     return true;
@@ -96,7 +98,7 @@ static bool list_peek(const ds_list *list, void *out, bool front) {
 
     ds_intrusive_list_node *link = front ? list->base.head.next : list->base.head.prev;
     list_node *node = DS_INTRUSIVE_LIST_ENTRY(link, list_node, link);
-    memcpy(out, node->data, list->elem_size);
+    memcpy(out, (const unsigned char *)node + list->payload_offset, list->elem_size);
     return true;
 }
 

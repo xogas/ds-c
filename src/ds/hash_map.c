@@ -1,10 +1,11 @@
+#include "ds/hash_map.h"
+
 #include <assert.h>
 #include <stdckdint.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "ds/hash_map.h"
 #include "internal.h"
 #include "status.h"
 
@@ -15,51 +16,39 @@ enum {
 struct ds_hash_map_node {
     struct ds_hash_map_node *next;
     size_t hash;
-    max_align_t alignment;
 };
 
-static_assert(
-    sizeof(struct ds_hash_map_node) % alignof(max_align_t) == 0,
-    "hash map node key must be max_align_t aligned"
-);
-
-static unsigned char *hash_map_node_key(struct ds_hash_map_node *node) {
-    return (unsigned char *)node + sizeof(*node);
+static unsigned char *hash_map_node_key(const ds_hash_map *map, struct ds_hash_map_node *node) {
+    return (unsigned char *)node + map->key_offset;
 }
 
-static const unsigned char *hash_map_node_ckey(const struct ds_hash_map_node *node) {
-    return (const unsigned char *)node + sizeof(*node);
+static const unsigned char *hash_map_node_ckey(const ds_hash_map *map, const struct ds_hash_map_node *node) {
+    return (const unsigned char *)node + map->key_offset;
 }
 
 static void *hash_map_node_value(const ds_hash_map *map, struct ds_hash_map_node *node) {
     return (unsigned char *)node + map->value_offset;
 }
 
-static const void *hash_map_node_cvalue(
-    const ds_hash_map *map, const struct ds_hash_map_node *node
-) {
+static const void *hash_map_node_cvalue(const ds_hash_map *map, const struct ds_hash_map_node *node) {
     return (const unsigned char *)node + map->value_offset;
 }
 
 static bool hash_map_layout(
-    size_t key_size, size_t value_size, size_t *value_offset, size_t *node_bytes
+    size_t key_size, size_t value_size, size_t *key_offset, size_t *value_offset, size_t *node_bytes
 ) {
-    size_t rounded_key_size = 0;
-    if (!ds_internal_align_up(key_size, alignof(max_align_t), &rounded_key_size)) {
+    size_t cursor = sizeof(struct ds_hash_map_node);
+    size_t key_start = 0;
+    if (!ds_internal_layout_reserve(&cursor, alignof(max_align_t), key_size, &key_start)) {
         return false;
     }
-
     size_t value_start = 0;
-    if (ckd_add(&value_start, sizeof(struct ds_hash_map_node), rounded_key_size)) {
+    if (!ds_internal_layout_reserve(&cursor, alignof(max_align_t), value_size, &value_start)) {
         return false;
     }
-    size_t total = 0;
-    if (ckd_add(&total, value_start, value_size)) {
-        return false;
-    }
-
+    *key_offset = key_start;
     *value_offset = value_start;
-    *node_bytes = total;
+    *node_bytes = cursor;
     return true;
 }
 
@@ -69,8 +58,7 @@ static ds_status hash_map_next_buckets(const ds_hash_map *map, size_t needed, si
         return DS_ERR_OVERFLOW;
     }
 
-    *out =
-        ds_internal_grow_capacity(map->bucket_count, HASH_MAP_INITIAL_BUCKETS, needed, max_buckets);
+    *out = ds_internal_grow_capacity(map->bucket_count, HASH_MAP_INITIAL_BUCKETS, needed, max_buckets);
     return DS_OK;
 }
 
@@ -109,15 +97,13 @@ static ds_status hash_map_rehash_to(ds_hash_map *map, size_t bucket_count) {
     return DS_OK;
 }
 
-static struct ds_hash_map_node *hash_map_lookup(
-    const ds_hash_map *map, const void *key, size_t hash
-) {
+static struct ds_hash_map_node *hash_map_lookup(const ds_hash_map *map, const void *key, size_t hash) {
     if (map->bucket_count == 0) {
         return nullptr;
     }
     struct ds_hash_map_node *node = map->buckets[hash % map->bucket_count];
     while (node != nullptr) {
-        if (node->hash == hash && map->equal(hash_map_node_ckey(node), key, map->ctx)) {
+        if (node->hash == hash && map->equal(hash_map_node_ckey(map, node), key, map->ctx)) {
             return node;
         }
         node = node->next;
@@ -137,7 +123,7 @@ static ds_status hash_map_new_node(
     }
     node->next = nullptr;
     node->hash = hash;
-    memcpy(hash_map_node_key(node), key, map->key_size);
+    memcpy(hash_map_node_key(map, node), key, map->key_size);
     if (map->value_size > 0) {
         memcpy(hash_map_node_value(map, node), value, map->value_size);
     }
@@ -146,21 +132,18 @@ static ds_status hash_map_new_node(
 }
 
 void ds_hash_map_init(
-    ds_hash_map *map,
-    size_t key_size,
-    size_t value_size,
-    ds_hash_map_hash_fn hash,
-    ds_hash_map_equal_fn equal,
-    void *ctx
+    ds_hash_map *map, size_t key_size, size_t value_size, ds_hash_map_hash_fn hash, ds_hash_map_equal_fn equal, void *ctx
 ) {
     assert(map != nullptr);
     assert(key_size > 0);
     assert(hash != nullptr);
     assert(equal != nullptr);
 
+    size_t key_offset = 0;
     size_t value_offset = 0;
     size_t node_bytes = 0;
-    if (!hash_map_layout(key_size, value_size, &value_offset, &node_bytes)) {
+    if (!hash_map_layout(key_size, value_size, &key_offset, &value_offset, &node_bytes)) {
+        key_offset = 0;
         value_offset = 0;
         node_bytes = 0;
     }
@@ -170,6 +153,7 @@ void ds_hash_map_init(
     map->bucket_count = 0;
     map->key_size = key_size;
     map->value_size = value_size;
+    map->key_offset = key_offset;
     map->value_offset = value_offset;
     map->node_bytes = node_bytes;
     map->hash = hash;
@@ -181,7 +165,7 @@ void ds_hash_map_free(ds_hash_map *map) {
     assert(map != nullptr);
     ds_hash_map_clear(map);
     free(map->buckets);
-    *map = (ds_hash_map){0};
+    *map = (ds_hash_map){ 0 };
 }
 
 void ds_hash_map_clear(ds_hash_map *map) {
@@ -300,7 +284,7 @@ bool ds_hash_map_erase(ds_hash_map *map, const void *key) {
     struct ds_hash_map_node **link = &map->buckets[index];
     while (*link != nullptr) {
         struct ds_hash_map_node *node = *link;
-        if (node->hash == hash && map->equal(hash_map_node_ckey(node), key, map->ctx)) {
+        if (node->hash == hash && map->equal(hash_map_node_ckey(map, node), key, map->ctx)) {
             *link = node->next;
             free(node);
             map->len--;
