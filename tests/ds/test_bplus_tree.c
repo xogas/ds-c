@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "ds/bplus_tree.h"
 #include "status.h"
@@ -26,6 +27,81 @@ static int int_compare(const void *lhs, const void *rhs, void *ctx) {
     int a = *(const int *)lhs;
     int b = *(const int *)rhs;
     return (a > b) - (a < b);
+}
+
+typedef struct aligned_key_ctx {
+    bool key_misaligned;
+} aligned_key_ctx;
+
+static int aligned_key_compare(const void *lhs, const void *rhs, void *ctx) {
+    aligned_key_ctx *aligned = ctx;
+    if ((uintptr_t)lhs % alignof(test_aligned_int) != 0) {
+        aligned->key_misaligned = true;
+    }
+    if ((uintptr_t)rhs % alignof(test_aligned_int) != 0) {
+        aligned->key_misaligned = true;
+    }
+    test_aligned_int left = { 0 };
+    test_aligned_int right = { 0 };
+    memcpy(&left, lhs, sizeof(left));
+    memcpy(&right, rhs, sizeof(right));
+    return (left.value > right.value) - (left.value < right.value);
+}
+
+typedef struct aligned_value_ctx {
+    bool value_misaligned;
+} aligned_value_ctx;
+
+static bool aligned_value_visit(const void *key, const void *value, void *ctx) {
+    (void)key;
+    aligned_value_ctx *aligned = ctx;
+    if (value == nullptr || (uintptr_t)value % alignof(test_aligned_int) != 0) {
+        aligned->value_misaligned = true;
+    }
+    return true;
+}
+
+TEST(test_aligned_keys) {
+    aligned_key_ctx ctx = { 0 };
+    ds_bplus_tree tree;
+    ds_bplus_tree_init(&tree, sizeof(test_aligned_int), sizeof(int), 2, aligned_key_compare, &ctx);
+    for (int i = 0; i < 64; i++) {
+        test_aligned_int key = { .value = i };
+        int value = i * 10;
+        bool inserted = false;
+        CHECK(ds_bplus_tree_insert(&tree, &key, &value, &inserted) == DS_OK);
+        CHECK(inserted);
+    }
+    CHECK(!ctx.key_misaligned);
+    for (int i = 0; i < 64; i++) {
+        test_aligned_int key = { .value = i };
+        int out = -1;
+        CHECK(ds_bplus_tree_find(&tree, &key, &out));
+        CHECK(out == i * 10);
+    }
+    ds_bplus_tree_free(&tree);
+}
+
+TEST(test_aligned_values) {
+    aligned_value_ctx ctx = { 0 };
+    ds_bplus_tree tree;
+    ds_bplus_tree_init(&tree, sizeof(int), sizeof(test_aligned_int), 3, int_compare, nullptr);
+    for (int i = 0; i < 64; i++) {
+        int key = i;
+        test_aligned_int value = { .value = i * 10 };
+        bool inserted = false;
+        CHECK(ds_bplus_tree_insert(&tree, &key, &value, &inserted) == DS_OK);
+        CHECK(inserted);
+    }
+    CHECK(ds_bplus_tree_for_each(&tree, aligned_value_visit, &ctx));
+    CHECK(!ctx.value_misaligned);
+    for (int i = 0; i < 64; i++) {
+        int key = i;
+        test_aligned_int out = { .value = -1 };
+        CHECK(ds_bplus_tree_find(&tree, &key, &out));
+        CHECK(out.value == i * 10);
+    }
+    ds_bplus_tree_free(&tree);
 }
 
 static bool collect_visit(const void *key, const void *value, void *ctx) {
@@ -64,7 +140,7 @@ TEST(test_init_and_empty) {
     CHECK(value == -1);
     CHECK(!ds_bplus_tree_erase(&tree, &key));
 
-    struct collect collect = {0};
+    struct collect collect = { 0 };
     CHECK(ds_bplus_tree_for_each(&tree, collect_visit, &collect));
     CHECK(collect.count == 0);
     collect_reset(&collect);
@@ -81,8 +157,8 @@ TEST(test_init_and_empty) {
 TEST(test_insert_replace_find_erase) {
     ds_bplus_tree tree;
     ds_bplus_tree_init(&tree, sizeof(int), sizeof(int), 2, int_compare, nullptr);
-    int keys[] = {5, 1, 4, 2, 3};
-    int values[] = {50, 10, 40, 20, 30};
+    int keys[] = { 5, 1, 4, 2, 3 };
+    int values[] = { 50, 10, 40, 20, 30 };
 
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         bool inserted = false;
@@ -124,13 +200,13 @@ TEST(test_insert_replace_find_erase) {
 TEST(test_ordered_traversal_and_range) {
     ds_bplus_tree tree;
     ds_bplus_tree_init(&tree, sizeof(int), sizeof(int), 2, int_compare, nullptr);
-    int keys[] = {5, 1, 9, 3, 7, 2, 8, 4, 6};
+    int keys[] = { 5, 1, 9, 3, 7, 2, 8, 4, 6 };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         int value = keys[i] * 10;
         CHECK(ds_bplus_tree_insert(&tree, &keys[i], &value, nullptr) == DS_OK);
     }
 
-    struct collect collect = {0};
+    struct collect collect = { 0 };
     CHECK(ds_bplus_tree_for_each(&tree, collect_visit, &collect));
     CHECK(collect.count == 9);
     CHECK(!collect.saw_null_value);
@@ -205,7 +281,7 @@ TEST(test_ordered_traversal_and_range) {
 TEST(test_value_size_zero) {
     ds_bplus_tree tree;
     ds_bplus_tree_init(&tree, sizeof(int), 0, 2, int_compare, nullptr);
-    int keys[] = {3, 1, 2};
+    int keys[] = { 3, 1, 2 };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         bool inserted = false;
         CHECK(ds_bplus_tree_insert(&tree, &keys[i], nullptr, &inserted) == DS_OK);
@@ -216,7 +292,7 @@ TEST(test_value_size_zero) {
     int missing = 7;
     CHECK(!ds_bplus_tree_find(&tree, &missing, nullptr));
 
-    struct collect collect = {0};
+    struct collect collect = { 0 };
     CHECK(ds_bplus_tree_for_each(&tree, collect_visit, &collect));
     CHECK(collect.count == 3);
     CHECK(collect.saw_null_value);
@@ -242,7 +318,7 @@ TEST(test_erase_to_empty) {
     CHECK(ds_bplus_tree_len(&tree) == 0);
     CHECK(ds_bplus_tree_is_empty(&tree));
 
-    struct collect collect = {0};
+    struct collect collect = { 0 };
     CHECK(ds_bplus_tree_for_each(&tree, collect_visit, &collect));
     CHECK(collect.count == 0);
 
@@ -258,15 +334,11 @@ TEST(test_erase_to_empty) {
 }
 
 static void check_tree_contents(
-    test_state *ds_test_ts,
-    const ds_bplus_tree *tree,
-    const bool *present,
-    const int *values,
-    size_t present_count
+    test_state *ds_test_ts, const ds_bplus_tree *tree, const bool *present, const int *values, size_t present_count
 ) {
     CHECK(ds_bplus_tree_len(tree) == present_count);
     CHECK(ds_bplus_tree_is_empty(tree) == (present_count == 0));
-    struct collect collect = {0};
+    struct collect collect = { 0 };
     CHECK(ds_bplus_tree_for_each(tree, collect_visit, &collect));
     CHECK(collect.count == present_count);
     size_t index = 0;
@@ -284,8 +356,8 @@ TEST(test_randomized_operations) {
     for (size_t degree = 2; degree <= 4; degree++) {
         ds_bplus_tree tree;
         ds_bplus_tree_init(&tree, sizeof(int), sizeof(int), degree, int_compare, nullptr);
-        bool present[RANDOM_N] = {0};
-        int values[RANDOM_N] = {0};
+        bool present[RANDOM_N] = { 0 };
+        int values[RANDOM_N] = { 0 };
         size_t present_count = 0;
         uint32_t state = 0x12345678u + (uint32_t)degree;
 
@@ -343,7 +415,7 @@ TEST(test_layout_overflow) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("b+tree tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_insert_replace_find_erase);
@@ -352,5 +424,7 @@ int main(void) {
     RUN_TEST(&ts, test_erase_to_empty);
     RUN_TEST(&ts, test_randomized_operations);
     RUN_TEST(&ts, test_layout_overflow);
+    RUN_TEST(&ts, test_aligned_keys);
+    RUN_TEST(&ts, test_aligned_values);
     TEST_SUMMARY(&ts);
 }

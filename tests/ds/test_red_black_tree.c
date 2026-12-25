@@ -16,6 +16,46 @@ static int int_compare(const void *lhs, const void *rhs, void *ctx) {
     return (left > right) - (left < right);
 }
 
+typedef struct aligned_ctx {
+    bool key_misaligned;
+} aligned_ctx;
+
+static int aligned_compare(const void *lhs, const void *rhs, void *ctx) {
+    aligned_ctx *aligned = ctx;
+    if ((uintptr_t)lhs % alignof(test_aligned_int) != 0) {
+        aligned->key_misaligned = true;
+    }
+    if ((uintptr_t)rhs % alignof(test_aligned_int) != 0) {
+        aligned->key_misaligned = true;
+    }
+    test_aligned_int left = { 0 };
+    test_aligned_int right = { 0 };
+    memcpy(&left, lhs, sizeof(left));
+    memcpy(&right, rhs, sizeof(right));
+    return (left.value > right.value) - (left.value < right.value);
+}
+
+TEST(test_aligned_layout) {
+    aligned_ctx ctx = { 0 };
+    ds_red_black_tree tree;
+    ds_red_black_tree_init(&tree, sizeof(test_aligned_int), sizeof(test_aligned_int), aligned_compare, &ctx);
+    for (int i = 0; i < 64; i++) {
+        test_aligned_int key = { .value = i };
+        test_aligned_int value = { .value = i * 10 };
+        bool inserted = false;
+        CHECK(ds_red_black_tree_insert(&tree, &key, &value, &inserted) == DS_OK);
+        CHECK(inserted);
+    }
+    for (int i = 0; i < 64; i++) {
+        test_aligned_int key = { .value = i };
+        test_aligned_int out = { .value = -1 };
+        CHECK(ds_red_black_tree_find(&tree, &key, &out));
+        CHECK(out.value == i * 10);
+    }
+    CHECK(!ctx.key_misaligned);
+    ds_red_black_tree_free(&tree);
+}
+
 TEST(test_init_and_empty) {
     ds_red_black_tree tree;
     ds_red_black_tree_init(&tree, sizeof(int), sizeof(int), int_compare, nullptr);
@@ -41,8 +81,8 @@ TEST(test_init_and_empty) {
 TEST(test_insert_find_replace) {
     ds_red_black_tree tree;
     ds_red_black_tree_init(&tree, sizeof(int), sizeof(int), int_compare, nullptr);
-    int keys[] = {50, 25, 75, 12, 37, 62, 87};
-    int values[] = {500, 250, 750, 120, 370, 620, 870};
+    int keys[] = { 50, 25, 75, 12, 37, 62, 87 };
+    int values[] = { 500, 250, 750, 120, 370, 620, 870 };
     bool inserted = false;
 
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
@@ -148,7 +188,7 @@ TEST(test_many_operations) {
         CHECK(out == key * 10);
     }
 
-    bool removed[256] = {false};
+    bool removed[256] = { false };
     for (int i = 0; i < 256; i++) {
         int key = (i * 151 + 7) & 255;
         CHECK(ds_red_black_tree_erase(&tree, &key));
@@ -208,7 +248,7 @@ TEST(test_overflow) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("red_black_tree tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_insert_find_replace);
@@ -216,5 +256,6 @@ int main(void) {
     RUN_TEST(&ts, test_many_operations);
     RUN_TEST(&ts, test_zero_size_values);
     RUN_TEST(&ts, test_overflow);
+    RUN_TEST(&ts, test_aligned_layout);
     TEST_SUMMARY(&ts);
 }

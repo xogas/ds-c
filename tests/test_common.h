@@ -1,7 +1,13 @@
 #ifndef DS_C_TEST_COMMON_H
 #define DS_C_TEST_COMMON_H
 
+#include <stddef.h>
 #include <stdio.h>
+
+/* Element type with max_align_t alignment for layout regression tests. */
+typedef struct test_aligned_int {
+    alignas(max_align_t) int value;
+} test_aligned_int;
 
 typedef struct test_state {
     int run;

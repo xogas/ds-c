@@ -31,13 +31,60 @@ static bool int_equal(const void *lhs, const void *rhs, void *ctx) {
     return left == right;
 }
 
+typedef struct aligned_ctx {
+    bool key_misaligned;
+} aligned_ctx;
+
+static size_t aligned_hash(const void *key, void *ctx) {
+    (void)ctx;
+    test_aligned_int value = { 0 };
+    memcpy(&value, key, sizeof(value));
+    return (size_t)value.value;
+}
+
+static bool aligned_equal(const void *lhs, const void *rhs, void *ctx) {
+    aligned_ctx *aligned = ctx;
+    if ((uintptr_t)lhs % alignof(test_aligned_int) != 0) {
+        aligned->key_misaligned = true;
+    }
+    if ((uintptr_t)rhs % alignof(test_aligned_int) != 0) {
+        aligned->key_misaligned = true;
+    }
+    test_aligned_int left = { 0 };
+    test_aligned_int right = { 0 };
+    memcpy(&left, lhs, sizeof(left));
+    memcpy(&right, rhs, sizeof(right));
+    return left.value == right.value;
+}
+
+TEST(test_aligned_layout) {
+    aligned_ctx ctx = { 0 };
+    ds_open_hash_map map;
+    ds_open_hash_map_init(&map, sizeof(test_aligned_int), sizeof(test_aligned_int), aligned_hash, aligned_equal, &ctx);
+    for (int i = 0; i < 64; i++) {
+        test_aligned_int key = { .value = i };
+        test_aligned_int value = { .value = i * 10 };
+        bool inserted = false;
+        CHECK(ds_open_hash_map_insert(&map, &key, &value, &inserted) == DS_OK);
+        CHECK(inserted);
+    }
+    for (int i = 0; i < 64; i++) {
+        test_aligned_int key = { .value = i };
+        test_aligned_int out = { .value = -1 };
+        CHECK(ds_open_hash_map_find(&map, &key, &out));
+        CHECK(out.value == i * 10);
+    }
+    CHECK(!ctx.key_misaligned);
+    ds_open_hash_map_free(&map);
+}
+
 static bool key_has_value(const ds_open_hash_map *map, int key, int expected) {
     int value = 0;
     return ds_open_hash_map_find(map, &key, &value) && value == expected;
 }
 
 TEST(test_init_and_empty) {
-    hash_ctx ctx = {.modulus = 4};
+    hash_ctx ctx = { .modulus = 4 };
     ds_open_hash_map map;
     ds_open_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx);
     CHECK(ds_open_hash_map_len(&map) == 0);
@@ -61,7 +108,7 @@ TEST(test_init_and_empty) {
 }
 
 TEST(test_insert_find_replace) {
-    hash_ctx ctx = {.modulus = 4};
+    hash_ctx ctx = { .modulus = 4 };
     ds_open_hash_map map;
     ds_open_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx);
     int key1 = 1;
@@ -103,7 +150,7 @@ TEST(test_insert_find_replace) {
 }
 
 TEST(test_collisions_erase_clear) {
-    hash_ctx ctx = {.modulus = 1};
+    hash_ctx ctx = { .modulus = 1 };
     ds_open_hash_map map;
     ds_open_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx);
     for (int i = 1; i <= 5; i++) {
@@ -165,7 +212,7 @@ TEST(test_collisions_erase_clear) {
 }
 
 TEST(test_growth) {
-    hash_ctx ctx = {.modulus = 4};
+    hash_ctx ctx = { .modulus = 4 };
     ds_open_hash_map map;
     ds_open_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx);
     for (int i = 1; i <= 20; i++) {
@@ -184,7 +231,7 @@ TEST(test_growth) {
 }
 
 TEST(test_tombstone_cleanup) {
-    hash_ctx ctx = {.modulus = 1};
+    hash_ctx ctx = { .modulus = 1 };
     ds_open_hash_map map;
     ds_open_hash_map_init(&map, sizeof(int), sizeof(int), int_hash, int_equal, &ctx);
     for (int i = 1; i <= 6; i++) {
@@ -219,7 +266,7 @@ TEST(test_tombstone_cleanup) {
 }
 
 TEST(test_zero_size_values) {
-    hash_ctx ctx = {.modulus = 4};
+    hash_ctx ctx = { .modulus = 4 };
     ds_open_hash_map map;
     ds_open_hash_map_init(&map, sizeof(int), 0, int_hash, int_equal, &ctx);
     int key1 = 1;
@@ -246,7 +293,7 @@ TEST(test_zero_size_values) {
 }
 
 TEST(test_overflow) {
-    hash_ctx ctx = {.modulus = 1};
+    hash_ctx ctx = { .modulus = 1 };
     ds_open_hash_map map;
     ds_open_hash_map_init(&map, SIZE_MAX, 0, int_hash, int_equal, &ctx);
     int key = 1;
@@ -257,7 +304,7 @@ TEST(test_overflow) {
     CHECK(ctx.hash_calls == 0);
     ds_open_hash_map_free(&map);
 
-    hash_ctx ctx2 = {.modulus = 1};
+    hash_ctx ctx2 = { .modulus = 1 };
     ds_open_hash_map value_map;
     ds_open_hash_map_init(&value_map, sizeof(int), SIZE_MAX, int_hash, int_equal, &ctx2);
     inserted = true;
@@ -270,7 +317,7 @@ TEST(test_overflow) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("open_hash_map tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_insert_find_replace);
@@ -279,5 +326,6 @@ int main(void) {
     RUN_TEST(&ts, test_tombstone_cleanup);
     RUN_TEST(&ts, test_zero_size_values);
     RUN_TEST(&ts, test_overflow);
+    RUN_TEST(&ts, test_aligned_layout);
     TEST_SUMMARY(&ts);
 }

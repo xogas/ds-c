@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "ds/skip_list.h"
 #include "status.h"
@@ -26,6 +27,61 @@ static int int_compare(const void *lhs, const void *rhs, void *ctx) {
     int a = *(const int *)lhs;
     int b = *(const int *)rhs;
     return (a > b) - (a < b);
+}
+
+typedef struct aligned_ctx {
+    bool key_misaligned;
+    bool value_misaligned;
+} aligned_ctx;
+
+static int aligned_compare(const void *lhs, const void *rhs, void *ctx) {
+    aligned_ctx *aligned = ctx;
+    if ((uintptr_t)lhs % alignof(test_aligned_int) != 0) {
+        aligned->key_misaligned = true;
+    }
+    if ((uintptr_t)rhs % alignof(test_aligned_int) != 0) {
+        aligned->key_misaligned = true;
+    }
+    test_aligned_int left = { 0 };
+    test_aligned_int right = { 0 };
+    memcpy(&left, lhs, sizeof(left));
+    memcpy(&right, rhs, sizeof(right));
+    return (left.value > right.value) - (left.value < right.value);
+}
+
+static bool aligned_visit(const void *key, const void *value, void *ctx) {
+    aligned_ctx *aligned = ctx;
+    if ((uintptr_t)key % alignof(test_aligned_int) != 0) {
+        aligned->key_misaligned = true;
+    }
+    if (value != nullptr && (uintptr_t)value % alignof(test_aligned_int) != 0) {
+        aligned->value_misaligned = true;
+    }
+    return true;
+}
+
+TEST(test_aligned_layout) {
+    aligned_ctx ctx = { 0 };
+    ds_skip_list list;
+    ds_skip_list_init(&list, sizeof(test_aligned_int), sizeof(test_aligned_int), aligned_compare, &ctx);
+    for (int i = 0; i < 64; i++) {
+        test_aligned_int key = { .value = i };
+        test_aligned_int value = { .value = i * 10 };
+        bool inserted = false;
+        CHECK(ds_skip_list_insert(&list, &key, &value, &inserted) == DS_OK);
+        CHECK(inserted);
+    }
+    CHECK(!ctx.key_misaligned);
+    CHECK(ds_skip_list_for_each(&list, aligned_visit, &ctx));
+    CHECK(!ctx.key_misaligned);
+    CHECK(!ctx.value_misaligned);
+    for (int i = 0; i < 64; i++) {
+        test_aligned_int key = { .value = i };
+        test_aligned_int out = { .value = -1 };
+        CHECK(ds_skip_list_find(&list, &key, &out));
+        CHECK(out.value == i * 10);
+    }
+    ds_skip_list_free(&list);
 }
 
 static bool collect_visit(const void *key, const void *value, void *ctx) {
@@ -64,7 +120,7 @@ TEST(test_init_and_empty) {
     CHECK(value == -1);
     CHECK(!ds_skip_list_erase(&list, &key));
 
-    struct collect collect = {0};
+    struct collect collect = { 0 };
     CHECK(ds_skip_list_for_each(&list, collect_visit, &collect));
     CHECK(collect.count == 0);
     collect_reset(&collect);
@@ -81,8 +137,8 @@ TEST(test_init_and_empty) {
 TEST(test_insert_replace_find_erase) {
     ds_skip_list list;
     ds_skip_list_init(&list, sizeof(int), sizeof(int), int_compare, nullptr);
-    int keys[] = {5, 1, 4, 2, 3};
-    int values[] = {50, 10, 40, 20, 30};
+    int keys[] = { 5, 1, 4, 2, 3 };
+    int values[] = { 50, 10, 40, 20, 30 };
 
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         bool inserted = false;
@@ -124,13 +180,13 @@ TEST(test_insert_replace_find_erase) {
 TEST(test_ordered_traversal_and_range) {
     ds_skip_list list;
     ds_skip_list_init(&list, sizeof(int), sizeof(int), int_compare, nullptr);
-    int keys[] = {5, 1, 9, 3, 7, 2, 8, 4, 6};
+    int keys[] = { 5, 1, 9, 3, 7, 2, 8, 4, 6 };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         int value = keys[i] * 10;
         CHECK(ds_skip_list_insert(&list, &keys[i], &value, nullptr) == DS_OK);
     }
 
-    struct collect collect = {0};
+    struct collect collect = { 0 };
     CHECK(ds_skip_list_for_each(&list, collect_visit, &collect));
     CHECK(collect.count == 9);
     CHECK(!collect.saw_null_value);
@@ -205,7 +261,7 @@ TEST(test_ordered_traversal_and_range) {
 TEST(test_value_size_zero) {
     ds_skip_list list;
     ds_skip_list_init(&list, sizeof(int), 0, int_compare, nullptr);
-    int keys[] = {3, 1, 2};
+    int keys[] = { 3, 1, 2 };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
         bool inserted = false;
         CHECK(ds_skip_list_insert(&list, &keys[i], nullptr, &inserted) == DS_OK);
@@ -216,7 +272,7 @@ TEST(test_value_size_zero) {
     int missing = 7;
     CHECK(!ds_skip_list_find(&list, &missing, nullptr));
 
-    struct collect collect = {0};
+    struct collect collect = { 0 };
     CHECK(ds_skip_list_for_each(&list, collect_visit, &collect));
     CHECK(collect.count == 3);
     CHECK(collect.saw_null_value);
@@ -242,7 +298,7 @@ TEST(test_erase_to_empty) {
     CHECK(ds_skip_list_len(&list) == 0);
     CHECK(ds_skip_list_is_empty(&list));
 
-    struct collect collect = {0};
+    struct collect collect = { 0 };
     CHECK(ds_skip_list_for_each(&list, collect_visit, &collect));
     CHECK(collect.count == 0);
 
@@ -261,15 +317,11 @@ TEST(test_erase_to_empty) {
 }
 
 static void check_list_contents(
-    test_state *ds_test_ts,
-    const ds_skip_list *list,
-    const bool *present,
-    const int *values,
-    size_t present_count
+    test_state *ds_test_ts, const ds_skip_list *list, const bool *present, const int *values, size_t present_count
 ) {
     CHECK(ds_skip_list_len(list) == present_count);
     CHECK(ds_skip_list_is_empty(list) == (present_count == 0));
-    struct collect collect = {0};
+    struct collect collect = { 0 };
     CHECK(ds_skip_list_for_each(list, collect_visit, &collect));
     CHECK(collect.count == present_count);
     size_t index = 0;
@@ -286,8 +338,8 @@ static void check_list_contents(
 TEST(test_randomized_operations) {
     ds_skip_list list;
     ds_skip_list_init(&list, sizeof(int), sizeof(int), int_compare, nullptr);
-    bool present[RANDOM_N] = {0};
-    int values[RANDOM_N] = {0};
+    bool present[RANDOM_N] = { 0 };
+    int values[RANDOM_N] = { 0 };
     size_t present_count = 0;
     uint32_t state = 0x12345678u;
 
@@ -343,7 +395,7 @@ TEST(test_layout_overflow) {
 }
 
 int main(void) {
-    test_state ts = {0};
+    test_state ts = { 0 };
     printf("skip list tests:\n");
     RUN_TEST(&ts, test_init_and_empty);
     RUN_TEST(&ts, test_insert_replace_find_erase);
@@ -352,5 +404,6 @@ int main(void) {
     RUN_TEST(&ts, test_erase_to_empty);
     RUN_TEST(&ts, test_randomized_operations);
     RUN_TEST(&ts, test_layout_overflow);
+    RUN_TEST(&ts, test_aligned_layout);
     TEST_SUMMARY(&ts);
 }
