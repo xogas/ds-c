@@ -3,7 +3,6 @@
 
 # Build output
 build/
-build-debug/
 build-san/
 
 # Cache
