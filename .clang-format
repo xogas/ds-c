@@ -1,0 +1,127 @@
+# clang-format configuration for the C style rules in style-rules.md.
+# Requires clang-format 23.x or later.
+#
+# BasedOnStyle is intentionally not set. The options that define the style,
+# including the clang-format defaults it depends on, are written explicitly.
+
+---
+# BasedOnStyle: LLVM
+
+# Language and layout
+Language: C
+# clang-format 23.x exposes no C23 value for Standard; Latest is used.
+Standard: Latest
+ColumnLimit: 120
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 4
+UseCRLF: false
+MaxEmptyLinesToKeep: 1
+
+# Braces and blocks
+BreakBeforeBraces: Attach
+InsertBraces: true
+RemoveBracesLLVM: false
+AllowShortBlocksOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+SpaceInEmptyBraces: Never
+RemoveSemicolon: false
+InsertNewlineAtEOF: true
+KeepEmptyLines:
+  AtEndOfFile: false
+  AtStartOfBlock: false
+  AtStartOfFile: true
+SeparateDefinitionBlocks: Always
+IndentCaseBlocks: false
+IndentCaseLabels: true
+IndentGotoLabels: NoIndent
+IndentWrappedFunctionNames: false
+
+# Spacing and alignment
+SpaceBeforeParens: ControlStatements
+SpaceBeforeAssignmentOperators: true
+SpaceBeforeCaseColon: false
+SpaceBeforeSquareBrackets: false
+SpaceAfterCStyleCast: false
+SpaceAfterLogicalNot: false
+SpacesInParens: Never
+SpacesInSquareBrackets: false
+SpacesBeforeTrailingComments: 1
+PointerAlignment: Right
+DerivePointerAlignment: false
+QualifierAlignment: Left
+SpaceAroundPointerQualifiers: Default
+AlignAfterOpenBracket: BlockIndent
+AlignOperands: true
+AlignConsecutiveAssignments: false
+AlignConsecutiveBitFields: false
+AlignConsecutiveDeclarations: false
+AlignConsecutiveMacros: false
+AlignArrayOfStructures: None
+BreakBeforeBinaryOperators: None
+BreakBinaryOperations: Never
+BreakBeforeTernaryOperators: false
+AlignEscapedNewlines: Left
+AlignTrailingComments: false
+RemoveParentheses: Leave
+
+# Function call and parameter wrapping
+AllowAllArgumentsOnNextLine: true
+AllowAllParametersOfDeclarationOnNextLine: true
+PackArguments:
+  BinPack: OnePerLine
+  BreakAfter: 0
+PackParameters:
+  BinPack: OnePerLine
+  BreakAfter: 0
+BreakAfterOpenBracketFunction: true
+BreakBeforeCloseBracketFunction: true
+BreakAfterOpenBracketIf: false
+BreakBeforeCloseBracketIf: false
+BreakAfterOpenBracketLoop: false
+BreakBeforeCloseBracketLoop: false
+BreakAfterOpenBracketSwitch: false
+BreakBeforeCloseBracketSwitch: false
+BreakAfterOpenBracketBracedList: false
+BreakBeforeCloseBracketBracedList: false
+BreakFunctionDeclarationParameters: false
+BreakFunctionDefinitionParameters: false
+BreakBeforeReturnType: None
+BreakAfterReturnType: None
+AlwaysBreakAfterDefinitionReturnType: None
+BreakAfterAttributes: Leave
+
+# Expressions, comments, and enumerations
+BreakStringLiterals: false
+Cpp11BracedListStyle: false
+ReflowComments: false
+IndentPPDirectives: None
+PenaltyBreakAssignment: 10
+PenaltyBreakBeforeFirstCallParameter: 30
+PenaltyBreakBeforeMemberAccess: 150
+PenaltyBreakComment: 10
+PenaltyBreakString: 10
+PenaltyExcessCharacter: 100
+PenaltyReturnTypeOnItsOwnLine: 1000
+EnumTrailingComma: Insert
+
+# Includes
+# A source file's own header is assigned category 0 automatically. The
+# categories below order standard-library, project, and fallback includes.
+SortIncludes: true
+IncludeBlocks: Regroup
+IncludeIsMainRegex: '$'
+IncludeIsMainSourceRegex: ''
+MainIncludeChar: Quote
+IncludeCategories:
+  - Regex: '^<(.*)>'
+    Priority: 1
+  - Regex: '^"(.*)"'
+    Priority: 2
+  - Regex: '(.*)'
+    Priority: 3
