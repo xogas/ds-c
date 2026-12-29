@@ -36,4 +36,32 @@ static inline size_t ds_internal_grow_capacity(size_t cap, size_t initial, size_
     return new_cap;
 }
 
+static inline bool ds_internal_align_up(size_t value, size_t alignment, size_t *out) {
+    if (alignment == 0) {
+        return false;
+    }
+    size_t sum = 0;
+    if (ckd_add(&sum, value, alignment - 1)) {
+        return false;
+    }
+    *out = sum - (sum % alignment);
+    return true;
+}
+
+static inline bool ds_internal_layout_reserve(size_t *cursor, size_t alignment, size_t size, size_t *start) {
+    size_t aligned = 0;
+    if (!ds_internal_align_up(*cursor, alignment, &aligned)) {
+        return false;
+    }
+    size_t end = 0;
+    if (ckd_add(&end, aligned, size)) {
+        return false;
+    }
+    *cursor = end;
+    if (start != nullptr) {
+        *start = aligned;
+    }
+    return true;
+}
+
 #endif /* DS_C_INTERNAL_H */
