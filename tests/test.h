@@ -8,7 +8,6 @@
 #include <stddef.h>
 #include <stdio.h>
 
-/* Element type with max_align_t alignment for layout regression tests. */
 struct test_aligned_int {
     alignas(max_align_t) int value;
 };
@@ -18,10 +17,8 @@ struct test_state {
     int failed;
 };
 
-/* Declares a test function that receives caller-owned test state; returns void. */
 #define TEST(name) static void name(struct test_state *test_context)
 
-/* Fails current test and returns when cond is false; cond evaluated once. */
 #define TEST_ASSERT(cond)                                                                        \
     do {                                                                                         \
         if (!(cond)) {                                                                           \
@@ -31,7 +28,6 @@ struct test_state {
         }                                                                                        \
     } while (0)
 
-/* Runs a test function on caller-owned state and prints progress; state evaluated once. */
 #define RUN_TEST(state, fn)                                                      \
     do {                                                                         \
         struct test_state *test_context = (state);                               \
@@ -42,7 +38,6 @@ struct test_state {
         printf("%s\n", test_context->failed == failed_before ? "ok" : "failed"); \
     } while (0)
 
-/* Prints state summary; returns main exit code; state evaluated once. */
 #define TEST_SUMMARY(state)                                                       \
     do {                                                                          \
         struct test_state *test_context = (state);                                \
