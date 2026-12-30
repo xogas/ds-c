@@ -4,7 +4,7 @@ A learning project for understanding data structures clearly in C23.
 
 - Keep each data structure readable: clear implementation, documentation in comments, and focused tests.
 - Generalization (type erasure, macro-generated containers, allocator/ABI work) is out of scope.
-- To keep implementations and explanations clear, element containers use `int32_t` elements from `<stdint.h>`; the bitset uses `uint32_t` words.
+- To keep implementations and explanations clear, element containers use `int32_t` elements from `<stdint.h>`; the bitset uses `uint32_t` words, and the trie maps byte-string keys to `int32_t` values.
 
 ## Conventions
 
