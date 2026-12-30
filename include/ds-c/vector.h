@@ -7,31 +7,9 @@
 #include "status.h"
 
 /*
- * Growable contiguous array of int32_t elements.
- *
  * Invariants:
- *   data points to cap int32_t slots, or is nullptr when cap == 0.
- *   len is the number of live elements in data[0..len); len <= cap.
- *   Fields are public for inspection; modifying them directly breaks the
- *   invariants above.
- *
- * Growth and limits:
- *   Growing from zero capacity starts at 8 elements; reserve and growing
- *   resize double capacity until the requested length fits. Capacity is
- *   capped at min(SIZE_MAX, PTRDIFF_MAX) / sizeof(int32_t); larger requests
- *   return DS_ERR_OVERFLOW. shrink_to_fit sets cap to len.
- *
- * Contract:
- *   Status-returning functions return DS_OK, DS_ERR_NOMEM, or DS_ERR_OVERFLOW;
- *   failure leaves the vector unchanged. v must be non-null; index must be
- *   < len, except insert where index may equal len. init must be called on
- *   uninitialized or freed storage. free is idempotent and resets the vector
- *   to the empty state (the same state as init). Reallocation and free
- *   invalidate data. resize fills added elements with value; when shrinking,
- *   value is ignored and only len is reduced. Not thread-safe.
- *
- * Complexity: push amortized O(1); insert/remove O(len - index); reserve,
- * shrink_to_fit, and growing resize O(cap); get/set O(1); free O(1).
+ *   data is nullptr when cap == 0; otherwise it points to cap int32_t slots.
+ *   len <= cap; data[0..len) holds the live elements.
  */
 struct ds_vector {
     int32_t *data;
