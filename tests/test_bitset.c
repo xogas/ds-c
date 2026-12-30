@@ -71,9 +71,9 @@ TEST(test_set_clear_flip_test) {
     TEST_ASSERT(ds_bitset_test(&bitset, 1));
     TEST_ASSERT(!ds_bitset_test(&bitset, 69));
 
-    const struct ds_bitset *cbitset = &bitset;
-    TEST_ASSERT(ds_bitset_test(cbitset, 31));
-    TEST_ASSERT(ds_bitset_count(cbitset) == 2);
+    const struct ds_bitset *const_bitset = &bitset;
+    TEST_ASSERT(ds_bitset_test(const_bitset, 31));
+    TEST_ASSERT(ds_bitset_count(const_bitset) == 2);
 
     ds_bitset_clear_all(&bitset);
     TEST_ASSERT(ds_bitset_count(&bitset) == 0);

@@ -40,8 +40,8 @@ TEST(test_push_pop_lifo) {
     int32_t out = 0;
     TEST_ASSERT(ds_stack_peek(&stack, &out));
     TEST_ASSERT(out == 3);
-    const struct ds_stack *cstack = &stack;
-    TEST_ASSERT(ds_stack_peek(cstack, &out));
+    const struct ds_stack *const_stack = &stack;
+    TEST_ASSERT(ds_stack_peek(const_stack, &out));
     TEST_ASSERT(out == 3);
 
     TEST_ASSERT(ds_stack_pop(&stack, &out));

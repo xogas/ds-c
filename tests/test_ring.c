@@ -28,8 +28,8 @@ TEST(test_init_and_empty) {
     TEST_ASSERT(!ds_ring_pop(&ring, &out));
     TEST_ASSERT(!ds_ring_peek(&ring, &out));
     TEST_ASSERT(out == -1);
-    const struct ds_ring *cring = &ring;
-    TEST_ASSERT(!ds_ring_peek(cring, &out));
+    const struct ds_ring *const_ring = &ring;
+    TEST_ASSERT(!ds_ring_peek(const_ring, &out));
     TEST_ASSERT(out == -1);
 
     ds_ring_free(&ring);
