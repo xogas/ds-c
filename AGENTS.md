@@ -1,5 +1,17 @@
 # ds-c
 
+## Scope
+
+- Keep each data structure readable: clear implementation, documentation in comments, and focused tests.
+- Avoid general-purpose library machinery (type erasure, macro-generated containers, allocator/ABI work) unless explicitly requested.
+
+## Build and test
+
+- `make test` builds and runs the tests.
+- `make sanitize` runs tests with AddressSanitizer and UndefinedBehaviorSanitizer.
+- `make examples` builds and runs the examples.
+- Keep the strict C23 build (`-std=c23 -pedantic-errors`) clean.
+
 ## Commits
 
 - English Conventional Commits: `type: subject`; types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
