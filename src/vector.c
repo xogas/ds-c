@@ -2,22 +2,32 @@
 
 #include <assert.h>
 #include <stdckdint.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "ds-c/status.h"
-#include "internal.h"
+
+static constexpr size_t vector_initial_capacity = 8;
+
+/* Keep capacity within both size_t byte sizes and PTRDIFF_MAX pointer differences. */
+static size_t vector_capacity_limit(void) {
+    size_t size_limit = SIZE_MAX / sizeof(int32_t);
+    size_t ptrdiff_limit = (size_t)PTRDIFF_MAX / sizeof(int32_t);
+    return size_limit < ptrdiff_limit ? size_limit : ptrdiff_limit;
+}
 
 static enum ds_status vector_set_capacity(struct ds_vector *v, size_t new_cap) {
     if (new_cap == v->cap) {
         return DS_OK;
     }
-    if (new_cap > ds_internal_capacity_limit(v->elem_size)) {
+    if (new_cap > vector_capacity_limit()) {
         return DS_ERR_OVERFLOW;
     }
 
     size_t new_bytes = 0;
-    if (ckd_mul(&new_bytes, new_cap, v->elem_size)) {
+    if (ckd_mul(&new_bytes, new_cap, sizeof(int32_t))) {
         return DS_ERR_OVERFLOW;
     }
     if (new_cap == 0) {
@@ -27,14 +37,12 @@ static enum ds_status vector_set_capacity(struct ds_vector *v, size_t new_cap) {
         return DS_OK;
     }
 
-    void *new_data = nullptr;
-
+    int32_t *new_data = nullptr;
     if (v->data == nullptr) {
         new_data = malloc(new_bytes);
     } else {
         new_data = realloc(v->data, new_bytes);
     }
-
     if (new_data == nullptr) {
         return DS_ERR_NOMEM;
     }
@@ -43,30 +51,19 @@ static enum ds_status vector_set_capacity(struct ds_vector *v, size_t new_cap) {
     return DS_OK;
 }
 
-void ds_vector_init(struct ds_vector *v, size_t elem_size) {
+void ds_vector_init(struct ds_vector *v) {
     assert(v != nullptr);
-    assert(elem_size > 0);
 
     v->data = nullptr;
     v->len = 0;
     v->cap = 0;
-    v->elem_size = elem_size;
 }
 
 void ds_vector_free(struct ds_vector *v) {
     assert(v != nullptr);
+
     free(v->data);
-    memset(v, 0, sizeof(*v));
-}
-
-size_t ds_vector_len(const struct ds_vector *v) {
-    assert(v != nullptr);
-    return v->len;
-}
-
-size_t ds_vector_cap(const struct ds_vector *v) {
-    assert(v != nullptr);
-    return v->cap;
+    *v = (struct ds_vector){ .data = nullptr, .len = 0, .cap = 0 };
 }
 
 enum ds_status ds_vector_reserve(struct ds_vector *v, size_t min_cap) {
@@ -75,13 +72,22 @@ enum ds_status ds_vector_reserve(struct ds_vector *v, size_t min_cap) {
         return DS_OK;
     }
 
-    size_t max_cap = ds_internal_capacity_limit(v->elem_size);
+    size_t max_cap = vector_capacity_limit();
     if (min_cap > max_cap) {
         return DS_ERR_OVERFLOW;
     }
 
-    size_t new_cap = ds_internal_grow_capacity(v->cap, 8, min_cap, max_cap);
-
+    size_t new_cap = v->cap == 0 ? vector_initial_capacity : v->cap;
+    if (new_cap > max_cap) {
+        new_cap = max_cap;
+    }
+    while (new_cap < min_cap) {
+        if (new_cap > max_cap / 2) {
+            new_cap = min_cap;
+            break;
+        }
+        new_cap *= 2;
+    }
     return vector_set_capacity(v, new_cap);
 }
 
@@ -93,7 +99,7 @@ enum ds_status ds_vector_shrink_to_fit(struct ds_vector *v) {
     return vector_set_capacity(v, v->len);
 }
 
-enum ds_status ds_vector_resize(struct ds_vector *v, size_t new_len, const void *value) {
+enum ds_status ds_vector_resize(struct ds_vector *v, size_t new_len, int32_t value) {
     assert(v != nullptr);
     if (new_len <= v->len) {
         v->len = new_len;
@@ -104,23 +110,15 @@ enum ds_status ds_vector_resize(struct ds_vector *v, size_t new_len, const void 
     if (st != DS_OK) {
         return st;
     }
-
-    char *dst = (char *)v->data + v->len * v->elem_size;
-    size_t count = new_len - v->len;
-    if (value == nullptr) {
-        memset(dst, 0, count * v->elem_size);
-    } else {
-        for (size_t i = 0; i < count; i++) {
-            memcpy(dst + i * v->elem_size, value, v->elem_size);
-        }
+    for (size_t i = v->len; i < new_len; i++) {
+        v->data[i] = value;
     }
     v->len = new_len;
     return DS_OK;
 }
 
-enum ds_status ds_vector_insert(struct ds_vector *v, size_t index, const void *value) {
+enum ds_status ds_vector_insert(struct ds_vector *v, size_t index, int32_t value) {
     assert(v != nullptr);
-    assert(value != nullptr);
     assert(index <= v->len);
 
     size_t new_len = 0;
@@ -132,53 +130,40 @@ enum ds_status ds_vector_insert(struct ds_vector *v, size_t index, const void *v
         return st;
     }
 
-    char *base = (char *)v->data;
-    size_t es = v->elem_size;
-    memmove(base + (index + 1) * es, base + index * es, (v->len - index) * es);
-    memcpy(base + index * es, value, es);
-    v->len++;
+    if (index < v->len) {
+        memmove(v->data + index + 1, v->data + index, (v->len - index) * sizeof(int32_t));
+    }
+    v->data[index] = value;
+    v->len = new_len;
     return DS_OK;
 }
 
-enum ds_status ds_vector_push(struct ds_vector *v, const void *value) {
+enum ds_status ds_vector_push(struct ds_vector *v, int32_t value) {
     assert(v != nullptr);
     return ds_vector_insert(v, v->len, value);
 }
 
-void ds_vector_set(struct ds_vector *v, size_t index, const void *value) {
+void ds_vector_set(struct ds_vector *v, size_t index, int32_t value) {
     assert(v != nullptr);
-    assert(value != nullptr);
     assert(index < v->len);
-    memcpy((char *)v->data + index * v->elem_size, value, v->elem_size);
+    v->data[index] = value;
 }
 
-void *ds_vector_get(const struct ds_vector *v, size_t index, void *out) {
+int32_t ds_vector_get(const struct ds_vector *v, size_t index) {
     assert(v != nullptr);
-    assert(out != nullptr);
     assert(index < v->len);
-    memcpy(out, (const char *)v->data + index * v->elem_size, v->elem_size);
-    return out;
+    return v->data[index];
 }
 
-void *ds_vector_remove(struct ds_vector *v, size_t index, void *out) {
+int32_t ds_vector_remove(struct ds_vector *v, size_t index) {
     assert(v != nullptr);
-    assert(out != nullptr);
     assert(index < v->len);
 
-    char *base = (char *)v->data;
-    size_t es = v->elem_size;
-    memcpy(out, base + index * es, es);
-    memmove(base + index * es, base + (index + 1) * es, (v->len - index - 1) * es);
+    int32_t removed = v->data[index];
+    size_t tail = v->len - index - 1;
+    if (tail > 0) {
+        memmove(v->data + index, v->data + index + 1, tail * sizeof(int32_t));
+    }
     v->len--;
-    return out;
-}
-
-void *ds_vector_data(struct ds_vector *v) {
-    assert(v != nullptr);
-    return v->data;
-}
-
-const void *ds_vector_cdata(const struct ds_vector *v) {
-    assert(v != nullptr);
-    return v->data;
+    return removed;
 }

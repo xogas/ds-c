@@ -7,34 +7,8 @@
 
 #include <stdckdint.h>
 #include <stddef.h>
-#include <stdint.h>
 
 /* Internal helpers shared by container implementations; must not depend on any container type. */
-
-static inline size_t ds_internal_capacity_limit(size_t elem_size) {
-    if (elem_size == 0) {
-        return 0;
-    }
-    size_t size_cap = SIZE_MAX / elem_size;
-    size_t ptrdiff_cap = (size_t)PTRDIFF_MAX / elem_size;
-    return size_cap < ptrdiff_cap ? size_cap : ptrdiff_cap;
-}
-
-static inline size_t ds_internal_grow_capacity(size_t cap, size_t initial, size_t min_cap, size_t max_cap) {
-    size_t new_cap = cap == 0 ? initial : cap;
-    if (new_cap > max_cap) {
-        new_cap = max_cap;
-    }
-    while (new_cap < min_cap) {
-        size_t doubled = 0;
-        if (ckd_mul(&doubled, new_cap, 2) || doubled > max_cap) {
-            new_cap = min_cap;
-            break;
-        }
-        new_cap = doubled;
-    }
-    return new_cap;
-}
 
 static inline bool ds_internal_align_up(size_t value, size_t alignment, size_t *out) {
     if (alignment == 0) {

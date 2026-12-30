@@ -2,121 +2,61 @@
 #define DS_C_VECTOR_H
 
 #include <stddef.h>
+#include <stdint.h>
 
 #include "status.h"
 
 /*
- * Type-erased dynamic array. Caller owns the vector; the vector owns its
- * storage. Elements are copied bytewise and never cleaned up.
+ * Growable contiguous array of int32_t elements.
  *
- * Element type must be a complete, unqualified, non-array object type with
- * alignof(T) <= alignof(max_align_t).
+ * Invariants:
+ *   data points to cap int32_t slots, or is nullptr when cap == 0.
+ *   len is the number of live elements in data[0..len); len <= cap.
+ *   Fields are public for inspection; modifying them directly breaks the
+ *   invariants above.
  *
- * Functions returning enum ds_status return DS_OK, DS_ERR_NOMEM, or
- * DS_ERR_OVERFLOW; failures leave the vector unchanged. value and out must be
- * non-null, except resize where a null value zero-fills added elements. Index
- * arguments must be < len except insert (<= len). Input and output pointers
- * must not overlap the vector's storage. Pointers returned by data and cdata
- * are invalidated by reallocation or free. free is idempotent and zeroes the
- * vector. Not thread-safe.
+ * Growth and limits:
+ *   Growing from zero capacity starts at 8 elements; reserve and growing
+ *   resize double capacity until the requested length fits. Capacity is
+ *   capped at min(SIZE_MAX, PTRDIFF_MAX) / sizeof(int32_t); larger requests
+ *   return DS_ERR_OVERFLOW. shrink_to_fit sets cap to len.
+ *
+ * Contract:
+ *   Status-returning functions return DS_OK, DS_ERR_NOMEM, or DS_ERR_OVERFLOW;
+ *   failure leaves the vector unchanged. v must be non-null; index must be
+ *   < len, except insert where index may equal len. init must be called on
+ *   uninitialized or freed storage. free is idempotent and resets the vector
+ *   to the empty state (the same state as init). Reallocation and free
+ *   invalidate data. resize fills added elements with value; when shrinking,
+ *   value is ignored and only len is reduced. Not thread-safe.
  *
  * Complexity: push amortized O(1); insert/remove O(len - index); reserve,
- * shrink_to_fit, and growing resize O(cap); the rest O(1).
+ * shrink_to_fit, and growing resize O(cap); get/set O(1); free O(1).
  */
 struct ds_vector {
-    void *data;
+    int32_t *data;
     size_t len;
     size_t cap;
-    size_t elem_size;
 };
 
-void ds_vector_init(struct ds_vector *v, size_t elem_size);
+void ds_vector_init(struct ds_vector *v);
 
 void ds_vector_free(struct ds_vector *v);
-
-size_t ds_vector_len(const struct ds_vector *v);
-
-size_t ds_vector_cap(const struct ds_vector *v);
 
 enum ds_status ds_vector_reserve(struct ds_vector *v, size_t min_cap);
 
 enum ds_status ds_vector_shrink_to_fit(struct ds_vector *v);
 
-enum ds_status ds_vector_resize(struct ds_vector *v, size_t new_len, const void *value);
+enum ds_status ds_vector_resize(struct ds_vector *v, size_t new_len, int32_t value);
 
-enum ds_status ds_vector_push(struct ds_vector *v, const void *value);
+enum ds_status ds_vector_push(struct ds_vector *v, int32_t value);
 
-enum ds_status ds_vector_insert(struct ds_vector *v, size_t index, const void *value);
+enum ds_status ds_vector_insert(struct ds_vector *v, size_t index, int32_t value);
 
-void ds_vector_set(struct ds_vector *v, size_t index, const void *value);
+void ds_vector_set(struct ds_vector *v, size_t index, int32_t value);
 
-void *ds_vector_get(const struct ds_vector *v, size_t index, void *out);
+int32_t ds_vector_get(const struct ds_vector *v, size_t index);
 
-void *ds_vector_remove(struct ds_vector *v, size_t index, void *out);
-
-void *ds_vector_data(struct ds_vector *v);
-
-const void *ds_vector_cdata(const struct ds_vector *v);
-
-/*
- * Defines struct name and name##_elem with inline typed wrappers mirroring the
- * runtime API plus resize_fill. Use at file scope with a trailing semicolon.
- */
-#define DS_VECTOR_DEFINE(name, type)                                                                     \
-    typedef typeof_unqual(type) name##_elem;                                                             \
-    struct name {                                                                                        \
-        struct ds_vector base;                                                                           \
-    };                                                                                                   \
-    static inline void name##_init(struct name *v) {                                                     \
-        ds_vector_init(&v->base, sizeof(name##_elem));                                                   \
-    }                                                                                                    \
-    static inline void name##_free(struct name *v) {                                                     \
-        ds_vector_free(&v->base);                                                                        \
-    }                                                                                                    \
-    static inline size_t name##_len(const struct name *v) {                                              \
-        return ds_vector_len(&v->base);                                                                  \
-    }                                                                                                    \
-    static inline size_t name##_cap(const struct name *v) {                                              \
-        return ds_vector_cap(&v->base);                                                                  \
-    }                                                                                                    \
-    static inline enum ds_status name##_reserve(struct name *v, size_t min_cap) {                        \
-        return ds_vector_reserve(&v->base, min_cap);                                                     \
-    }                                                                                                    \
-    static inline enum ds_status name##_shrink_to_fit(struct name *v) {                                  \
-        return ds_vector_shrink_to_fit(&v->base);                                                        \
-    }                                                                                                    \
-    static inline enum ds_status name##_resize(struct name *v, size_t new_len) {                         \
-        name##_elem zero = { 0 };                                                                        \
-        return ds_vector_resize(&v->base, new_len, &zero);                                               \
-    }                                                                                                    \
-    static inline enum ds_status name##_resize_fill(struct name *v, size_t new_len, name##_elem value) { \
-        return ds_vector_resize(&v->base, new_len, &value);                                              \
-    }                                                                                                    \
-    static inline enum ds_status name##_push(struct name *v, name##_elem value) {                        \
-        return ds_vector_push(&v->base, &value);                                                         \
-    }                                                                                                    \
-    static inline void name##_set(struct name *v, size_t index, name##_elem value) {                     \
-        ds_vector_set(&v->base, index, &value);                                                          \
-    }                                                                                                    \
-    static inline enum ds_status name##_insert(struct name *v, size_t index, name##_elem value) {        \
-        return ds_vector_insert(&v->base, index, &value);                                                \
-    }                                                                                                    \
-    static inline name##_elem name##_get(const struct name *v, size_t index) {                           \
-        name##_elem value;                                                                               \
-        ds_vector_get(&v->base, index, &value);                                                          \
-        return value;                                                                                    \
-    }                                                                                                    \
-    static inline name##_elem name##_remove(struct name *v, size_t index) {                              \
-        name##_elem value;                                                                               \
-        ds_vector_remove(&v->base, index, &value);                                                       \
-        return value;                                                                                    \
-    }                                                                                                    \
-    static inline name##_elem *name##_data(struct name *v) {                                             \
-        return (name##_elem *)ds_vector_data(&v->base);                                                  \
-    }                                                                                                    \
-    static inline const name##_elem *name##_cdata(const struct name *v) {                                \
-        return (const name##_elem *)ds_vector_cdata(&v->base);                                           \
-    }                                                                                                    \
-    static_assert(alignof(name##_elem) <= alignof(max_align_t), "element type alignment exceeds max_align_t")
+int32_t ds_vector_remove(struct ds_vector *v, size_t index);
 
 #endif /* DS_C_VECTOR_H */
