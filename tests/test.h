@@ -1,12 +1,10 @@
 #ifndef DS_C_TEST_H
 #define DS_C_TEST_H
 
-#if !defined(__STDC_VERSION__) || __STDC_VERSION__ < 202311L
-#error "ds-c tests require C23 or later"
-#endif
-
 #include <stddef.h>
 #include <stdio.h>
+
+static_assert(__STDC_VERSION__ >= 202311L, "ds-c tests require C23 or later");
 
 struct test_aligned_int {
     alignas(max_align_t) int value;
