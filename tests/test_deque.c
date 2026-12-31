@@ -95,8 +95,8 @@ TEST(test_push_front_and_back) {
     ds_deque_free(&deque);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("deque tests:\n");
     RUN_TEST(&state, test_init_and_empty);
     RUN_TEST(&state, test_ends_and_growth);

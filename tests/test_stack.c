@@ -98,8 +98,8 @@ TEST(test_growth_and_clear) {
     ds_stack_free(&stack);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("stack tests:\n");
     RUN_TEST(&state, test_init_and_empty);
     RUN_TEST(&state, test_push_pop_lifo);

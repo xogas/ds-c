@@ -197,8 +197,8 @@ TEST(test_capacity_and_overflow) {
     ds_vector_free(&keep);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("vector tests:\n");
     RUN_TEST(&state, test_init_and_empty);
     RUN_TEST(&state, test_push_remove_and_access);

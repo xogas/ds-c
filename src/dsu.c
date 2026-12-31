@@ -11,7 +11,7 @@
 static constexpr size_t dsu_initial_capacity = 8;
 
 /* Keep capacity within both size_t byte sizes and PTRDIFF_MAX pointer differences. */
-static size_t dsu_capacity_limit(void) {
+static size_t dsu_capacity_limit() {
     size_t size_limit = SIZE_MAX / sizeof(struct ds_dsu_node);
     size_t ptrdiff_limit = (size_t)PTRDIFF_MAX / sizeof(struct ds_dsu_node);
     return size_limit < ptrdiff_limit ? size_limit : ptrdiff_limit;

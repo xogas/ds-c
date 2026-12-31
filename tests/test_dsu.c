@@ -95,8 +95,8 @@ TEST(test_find_unite_same) {
     ds_dsu_free(&dsu);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("dsu tests:\n");
     RUN_TEST(&state, test_init_and_growth);
     RUN_TEST(&state, test_find_unite_same);

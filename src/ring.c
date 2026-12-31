@@ -9,7 +9,7 @@
 #include "ds-c/status.h"
 
 /* Keep capacity within both size_t byte sizes and PTRDIFF_MAX pointer differences. */
-static size_t ring_capacity_limit(void) {
+static size_t ring_capacity_limit() {
     size_t size_limit = SIZE_MAX / sizeof(int32_t);
     size_t ptrdiff_limit = (size_t)PTRDIFF_MAX / sizeof(int32_t);
     return size_limit < ptrdiff_limit ? size_limit : ptrdiff_limit;

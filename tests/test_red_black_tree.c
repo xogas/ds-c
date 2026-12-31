@@ -176,8 +176,8 @@ TEST(test_many_keys) {
     ds_red_black_tree_free(&tree);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("red_black_tree tests:\n");
     RUN_TEST(&state, test_init_and_empty);
     RUN_TEST(&state, test_set_get_replace_and_remove);

@@ -11,7 +11,7 @@
 static constexpr size_t open_addressing_hash_map_initial_capacity = 8;
 static constexpr uint32_t open_addressing_hash_map_multiplier = UINT32_C(0x9E3779B1);
 
-static size_t open_addressing_hash_map_capacity_limit(void) {
+static size_t open_addressing_hash_map_capacity_limit() {
     size_t size_limit = SIZE_MAX / sizeof(struct ds_open_addressing_hash_map_slot);
     size_t ptrdiff_limit = (size_t)PTRDIFF_MAX / sizeof(struct ds_open_addressing_hash_map_slot);
     return size_limit < ptrdiff_limit ? size_limit : ptrdiff_limit;

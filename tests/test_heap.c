@@ -145,8 +145,8 @@ TEST(test_growth_and_clear) {
     ds_heap_free(&heap);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("heap tests:\n");
     RUN_TEST(&state, test_init_and_empty);
     RUN_TEST(&state, test_min_heap);

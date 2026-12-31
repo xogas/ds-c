@@ -8,7 +8,7 @@
 
 #include "ds-c/status.h"
 
-static size_t graph_vertex_limit(void) {
+static size_t graph_vertex_limit() {
     size_t size_limit = SIZE_MAX / sizeof(struct ds_graph_edge *);
     size_t ptrdiff_limit = (size_t)PTRDIFF_MAX / sizeof(struct ds_graph_edge *);
     return size_limit < ptrdiff_limit ? size_limit : ptrdiff_limit;

@@ -82,8 +82,8 @@ TEST(test_clear_and_reuse) {
     ds_queue_free(&queue);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("queue tests:\n");
     RUN_TEST(&state, test_init_and_empty);
     RUN_TEST(&state, test_fifo);

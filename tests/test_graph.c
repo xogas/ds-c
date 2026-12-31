@@ -211,8 +211,8 @@ TEST(test_traversals) {
     ds_graph_free(&directed);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("graph tests:\n");
     RUN_TEST(&state, test_init_and_empty);
     RUN_TEST(&state, test_directed_edges);

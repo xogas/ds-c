@@ -108,8 +108,8 @@ TEST(test_clear_and_many_cycles) {
     ds_ring_free(&ring);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("ring tests:\n");
     RUN_TEST(&state, test_init_and_empty);
     RUN_TEST(&state, test_fifo_and_wrap);

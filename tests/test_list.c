@@ -144,8 +144,8 @@ TEST(test_clear_and_reuse) {
     ds_list_free(&list);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("list tests:\n");
     RUN_TEST(&state, test_init_and_empty);
     RUN_TEST(&state, test_push_pop_both_ends);

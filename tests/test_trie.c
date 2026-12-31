@@ -127,8 +127,8 @@ TEST(test_prefix_and_pruning) {
     ds_trie_free(&trie);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("trie tests:\n");
     RUN_TEST(&state, test_init_and_empty);
     RUN_TEST(&state, test_set_get_replace_remove);

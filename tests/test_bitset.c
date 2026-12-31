@@ -113,8 +113,8 @@ TEST(test_set_all_and_edges) {
     ds_bitset_free(&bitset);
 }
 
-int main(void) {
-    struct test_state state = { 0 };
+int main() {
+    struct test_state state = {};
     printf("bitset tests:\n");
     RUN_TEST(&state, test_init_and_empty);
     RUN_TEST(&state, test_set_clear_flip_test);

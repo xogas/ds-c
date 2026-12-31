@@ -11,7 +11,7 @@
 static constexpr size_t chaining_hash_map_initial_buckets = 8;
 static constexpr uint32_t chaining_hash_map_multiplier = UINT32_C(0x9E3779B1);
 
-static size_t chaining_hash_map_bucket_limit(void) {
+static size_t chaining_hash_map_bucket_limit() {
     size_t size_limit = SIZE_MAX / sizeof(struct ds_chaining_hash_map_node *);
     size_t ptrdiff_limit = (size_t)PTRDIFF_MAX / sizeof(struct ds_chaining_hash_map_node *);
     return size_limit < ptrdiff_limit ? size_limit : ptrdiff_limit;
